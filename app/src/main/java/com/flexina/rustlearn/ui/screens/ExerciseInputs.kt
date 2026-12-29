@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.ButtonDefaults
@@ -225,10 +223,7 @@ fun RunResultView(result: RunResult, expected: String?, passed: Boolean?) {
             Text(
                 result.stderr,
                 style = CodeStyle.copy(color = Danger),
-                modifier = Modifier
-                    .padding(top = 4.dp)
-                    .verticalScroll(rememberScrollState())
-                    .heightIn(max = 260.dp),
+                modifier = Modifier.padding(top = 4.dp),
             )
         }
         if (expected != null && passed != null) {
