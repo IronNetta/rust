@@ -1,0 +1,1 @@
+# Keep default ProGuard behaviour; minification is disabled in this project.
