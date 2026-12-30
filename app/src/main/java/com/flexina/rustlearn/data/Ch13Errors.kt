@@ -81,10 +81,9 @@ val Ch13Errors = Chapter(
                 ),
                 Block.Code(
                     """
-                    use std::num::ParseIntError;
-                    use std::io;
+                    use std::error::Error;
 
-                    fn charge(path: &str) -> Result<i32, io::Error> {
+                    fn charge(path: &str) -> Result<i32, Box<dyn Error>> {
                         let brut = std::fs::read_to_string(path)?;
                         let n: i32 = brut.trim().parse()?;
                         Ok(n)
@@ -97,7 +96,7 @@ val Ch13Errors = Chapter(
                         }
                     }
                     """.trimIndent(),
-                    caption = "deux `?` enchaînés : lecture du fichier puis conversion",
+                    caption = "deux `?` enchaînés : Box<dyn Error> accepte les deux types d'erreur",
                 ),
                 Block.P(
                     "Pour une erreur métier riche, on déclare une enum dédiée et on l'implémente avec " +
@@ -139,7 +138,7 @@ val Ch13Errors = Chapter(
         Exercise.Predict(
             id = "c13-e2",
             title = "Parse réussi",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "\"42\" se convertit correctement en i32 : le Result est Ok et son contenu est 42. " +
                 "L'affichage de Ok(42) avec {:?} donne exactement Ok(42).",
             code = """
@@ -166,14 +165,20 @@ val Ch13Errors = Chapter(
             starter = "fn main() {\n    \n}\n",
             expectedStdout = "7",
             hint = "let n: i32 = \"7\".parse().unwrap(); puis println!(\"{n}\");",
+            solution = """
+                fn main() {
+                    let n: i32 = "7".parse().unwrap();
+                    println!("{n}");
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c13-e5",
             title = "Une fonction qui renvoie un Result",
             prompt = "Remets les lignes dans l'ordre pour former une fonction valide.",
-            explanation = "Signature avec Result, puis le corps qui renvoie le Ok, puis la fermeture.",
+            explanation = "Signature avec Result, puis le corps : `parse()` renvoie déjà un Result, puis la fermeture.",
             lines = listOf(
-                "fn OK() -> Result<i32, std::num::ParseIntError> {",
+                "fn lire_nombre() -> Result<i32, std::num::ParseIntError> {",
                 "    \"42\".parse()",
                 "}",
             ),

@@ -1,95 +1,83 @@
 package com.flexina.rustlearn.progress
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
+import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 private val Context.dataStore by preferencesDataStore(name = "rustlearn-progress")
 
-data class ProgressState(
-    val solvedExercises: Set<String> = emptySet(),
-    val readLessons: Set<String> = emptySet(),
-    val correctAnswers: Int = 0,
-    val loaded: Boolean = false,
-)
+class ProgressStore(context: Context) {
 
-class ProgressStore(private val context: Context) {
-
-    private val scope = CoroutineScope(Dispatchers.Default)
-
-    private val _state = MutableStateFlow(ProgressState())
-    val state: StateFlow<ProgressState> = _state.asStateFlow()
+    private val dataStore = context.applicationContext.dataStore
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
     private val solvedKey = stringSetPreferencesKey("solved_exercises")
     private val lessonsKey = stringSetPreferencesKey("read_lessons")
+    private val reviewKey = stringSetPreferencesKey("to_review")
+    private val attemptsKey = intPreferencesKey("attempts")
     private val correctKey = intPreferencesKey("correct_answers")
+    private val streakKey = intPreferencesKey("streak")
+    private val lastDayKey = longPreferencesKey("last_active_day")
+    private val draftKey = stringPreferencesKey("playground_draft")
 
-    fun load() {
-        scope.launch {
-            val prefs = readAll()
-            _state.value = ProgressState(
-                solvedExercises = prefs[solvedKey].orEmpty(),
-                readLessons = prefs[lessonsKey].orEmpty(),
-                correctAnswers = prefs[correctKey] ?: 0,
-                loaded = true,
-            )
-        }
+    val state: StateFlow<ProgressState> = dataStore.data
+        .map { it.toState() }
+        .stateIn(scope, SharingStarted.Eagerly, ProgressState())
+
+    fun readLesson(id: String) = update { it.withLessonRead(id).activeOn(today()) }
+
+    fun answer(id: String, correct: Boolean, firstTry: Boolean) =
+        update { it.withAnswer(id, correct, firstTry).activeOn(today()) }
+
+    fun markForReview(id: String) = update { it.withReview(id) }
+
+    fun reset() = update { ProgressState() }
+
+    suspend fun playgroundDraft(): String? = dataStore.data.first()[draftKey]
+
+    fun savePlaygroundDraft(code: String) {
+        scope.launch { dataStore.edit { it[draftKey] = code } }
     }
 
-    private suspend fun readAll() = context.dataStore.data.first()
+    private fun today(): Long = LocalDate.now().toEpochDay()
 
-    fun solveExercise(id: String) {
-        scope.launch {
-            context.dataStore.edit { prefs ->
-                prefs[solvedKey] = prefs[solvedKey].orEmpty() + id
-            }
-            refresh()
-        }
+    private fun update(transform: (ProgressState) -> ProgressState) {
+        scope.launch { dataStore.edit { prefs -> prefs.write(transform(prefs.toState())) } }
     }
 
-    fun readLesson(id: String) {
-        scope.launch {
-            context.dataStore.edit { prefs ->
-                prefs[lessonsKey] = prefs[lessonsKey].orEmpty() + id
-            }
-            refresh()
-        }
-    }
+    private fun Preferences.toState() = ProgressState(
+        solvedExercises = this[solvedKey].orEmpty(),
+        readLessons = this[lessonsKey].orEmpty(),
+        toReview = this[reviewKey].orEmpty(),
+        attempts = this[attemptsKey] ?: 0,
+        correctAnswers = this[correctKey] ?: 0,
+        streak = this[streakKey] ?: 0,
+        lastActiveDay = this[lastDayKey] ?: ProgressState.NEVER,
+    )
 
-    fun recordCorrect() {
-        scope.launch {
-            context.dataStore.edit { prefs ->
-                prefs[correctKey] = (prefs[correctKey] ?: 0) + 1
-            }
-            refresh()
-        }
-    }
-
-    fun reset() {
-        scope.launch {
-            context.dataStore.edit { prefs ->
-                prefs.clear()
-            }
-            refresh()
-        }
-    }
-
-    private suspend fun refresh() {
-        val prefs = readAll()
-        _state.value = ProgressState(
-            solvedExercises = prefs[solvedKey].orEmpty(),
-            readLessons = prefs[lessonsKey].orEmpty(),
-            correctAnswers = prefs[correctKey] ?: 0,
-            loaded = true,
-        )
+    private fun MutablePreferences.write(state: ProgressState) {
+        this[solvedKey] = state.solvedExercises
+        this[lessonsKey] = state.readLessons
+        this[reviewKey] = state.toReview
+        this[attemptsKey] = state.attempts
+        this[correctKey] = state.correctAnswers
+        this[streakKey] = state.streak
+        this[lastDayKey] = state.lastActiveDay
     }
 }

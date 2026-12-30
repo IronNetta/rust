@@ -97,7 +97,7 @@ fun ProgressScreen(progress: ProgressStore, onBack: () -> Unit) {
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                             StatCard("Leçons", "${state.readLessons.size}/${Course.totalLessons}", Modifier.weight(1f))
                             StatCard("Exercices", "${state.solvedExercises.size}/${Course.totalExercises}", Modifier.weight(1f))
-                            StatCard("Bonnes rép.", "${state.correctAnswers}", Modifier.weight(1f))
+                            StatCard("Réussite", state.successPercent?.let { "$it %" } ?: "–", Modifier.weight(1f))
                         }
                     }
                 }
@@ -158,7 +158,7 @@ fun ProgressScreen(progress: ProgressStore, onBack: () -> Unit) {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             title = { Text("Tout effacer ?") },
-            text = { Text("Les leçons lues, exercices réussis et bonnes réponses seront remis à zéro.") },
+            text = { Text("Les leçons lues, exercices réussis, révisions et statistiques seront remis à zéro.") },
             confirmButton = {
                 TextButton(onClick = {
                     progress.reset()

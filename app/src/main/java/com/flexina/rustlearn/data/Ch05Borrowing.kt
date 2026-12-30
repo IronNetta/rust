@@ -124,9 +124,9 @@ val Ch05Borrowing = Chapter(
         Exercise.Predict(
             id = "c05-e2",
             title = "Fonction qui emprunte",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "La fonction reçoit une référence et la déréférence pour multiplier. " +
-                "21 × 2 = 42, et `n` reste possessaire de sa valeur.",
+                "21 × 2 = 42, et `n` reste propriétaire de sa valeur.",
             code = """
                 fn double(x: &i32) -> i32 {
                     x * 2
@@ -153,9 +153,18 @@ val Ch05Borrowing = Chapter(
             prompt = "Complète la fonction pour qu'elle renvoie la longueur de la chaîne empruntée, puis exécute.",
             explanation = "`s.len()` renvoie le nombre d'octets de la chaîne. La fonction emprunte via `&String` " +
                 "donc l'appelant garde la propriété.",
-            starter = "fn longueur(s: &String) -> usize {\n    \n}\n\nfn main() {\n    println!(\"{}\", longueur(String::from(\"rust\")));\n}\n",
+            starter = "fn longueur(s: &String) -> usize {\n    \n}\n\nfn main() {\n    println!(\"{}\", longueur(&String::from(\"rust\")));\n}\n",
             expectedStdout = "4",
             hint = "Dans la fonction : `s.len()` sans point-virgule.",
+            solution = """
+                fn longueur(s: &String) -> usize {
+                    s.len()
+                }
+
+                fn main() {
+                    println!("{}", longueur(&String::from("rust")));
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c05-e5",

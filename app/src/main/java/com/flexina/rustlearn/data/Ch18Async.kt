@@ -61,8 +61,8 @@ val Ch18Async = Chapter(
                 Block.Code(
                     """
                     // Sans exécuteur, rien ne s'exécute :
-                    let f = calculer();          // créér un future ne le lance pas
-                    // il faut un runtime pour le poll'er
+                    let f = calculer();          // créer un future ne le lance pas
+                    // il faut un runtime pour l'exécuter
                     """.trimIndent()
                 ),
             ),
@@ -118,7 +118,7 @@ val Ch18Async = Chapter(
         Exercise.Predict(
             id = "c18-e2",
             title = "Await d'une fonction simple",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "Le async fn renvoie 42 ; .await en extrait la valeur, qui est ensuite affichée.",
             code = """
                 async fn calculer() -> u32 {
@@ -151,6 +151,7 @@ val Ch18Async = Chapter(
                 "let b = calculer();",
                 "let (x, y) = tokio::join!(a, b);",
             ),
+            interchangeable = listOf(setOf(0, 1)),
         ),
     ),
 )

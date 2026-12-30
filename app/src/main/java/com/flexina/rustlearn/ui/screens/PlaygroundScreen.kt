@@ -20,17 +20,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flexina.rustlearn.net.Playground
 import com.flexina.rustlearn.net.RunResult
+import com.flexina.rustlearn.progress.ProgressStore
 import com.flexina.rustlearn.ui.theme.RustOrange
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private const val STARTER = """fn main() {
@@ -43,8 +47,20 @@ private const val STARTER = """fn main() {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlaygroundScreen(onBack: () -> Unit) {
-    var code by remember { mutableStateOf(STARTER) }
+fun PlaygroundScreen(progress: ProgressStore, initialCode: String?, onBack: () -> Unit) {
+    // Vide tant que le brouillon n'est pas chargé, pour ne pas l'écraser.
+    var code by rememberSaveable { mutableStateOf(initialCode) }
+    LaunchedEffect(Unit) {
+        if (code == null) code = progress.playgroundDraft() ?: STARTER
+    }
+    // Un exemple ouvert depuis une leçon ne remplace pas le brouillon tant qu'il n'est pas modifié.
+    LaunchedEffect(code) {
+        val current = code
+        if (current != null && current != initialCode) {
+            delay(500)
+            progress.savePlaygroundDraft(current)
+        }
+    }
     var result by remember { mutableStateOf<RunResult?>(null) }
     var running by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
@@ -72,11 +88,11 @@ fun PlaygroundScreen(onBack: () -> Unit) {
                 onClick = {
                     running = true
                     scope.launch {
-                        result = Playground.run(code)
+                        result = Playground.run(code.orEmpty())
                         running = false
                     }
                 },
-                enabled = !running,
+                enabled = !running && code != null,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(16.dp),
@@ -98,18 +114,7 @@ fun PlaygroundScreen(onBack: () -> Unit) {
                 color = RustOrange,
             )
             Spacer(Modifier.height(10.dp))
-            CodeInput(
-                value = code,
-                onChange = { code = it },
-                onRun = {
-                    running = true
-                    scope.launch {
-                        result = Playground.run(code)
-                        running = false
-                    }
-                },
-                running = running,
-            )
+            code?.let { current -> CodeInput(value = current, onChange = { code = it }) }
             result?.let { RunResultView(it, expected = null, passed = null) }
         }
     }

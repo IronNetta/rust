@@ -6,45 +6,60 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.flexina.rustlearn.data.Exercise
+import com.flexina.rustlearn.exercise.CodeEditing
 import com.flexina.rustlearn.net.RunResult
 import com.flexina.rustlearn.ui.CodeBlock
+import com.flexina.rustlearn.ui.CodeStyle
+import com.flexina.rustlearn.ui.RustVisualTransformation
+import com.flexina.rustlearn.ui.highlightRust
+import com.flexina.rustlearn.ui.richAnnotated
 import com.flexina.rustlearn.ui.RichText
 import com.flexina.rustlearn.ui.theme.Danger
-import com.flexina.rustlearn.ui.theme.Mono
 import com.flexina.rustlearn.ui.theme.RustOrange
 import com.flexina.rustlearn.ui.theme.Surface
 import com.flexina.rustlearn.ui.theme.SurfaceAlt
 import com.flexina.rustlearn.ui.theme.Success
 import com.flexina.rustlearn.ui.theme.TextDim
+import com.flexina.rustlearn.ui.theme.Warning
 
-private val CodeStyle = TextStyle(fontFamily = Mono, fontSize = 14.sp, lineHeight = 21.sp)
+/** Sans majuscule automatique ni correction : elles abîment le code tapé. */
+private val CodeKeyboard = KeyboardOptions(
+    capitalization = KeyboardCapitalization.None,
+    autoCorrectEnabled = false,
+)
 
 @Composable
-fun ChoiceInput(ex: Exercise.Choice, selected: Int?, checked: Boolean?, onSelect: (Int) -> Unit) {
+fun ChoiceInput(ex: Exercise.Choice, order: List<Int>, selected: Int?, checked: Boolean?, onSelect: (Int) -> Unit) {
     if (ex.code != null) CodeBlock(ex.code)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        ex.options.forEachIndexed { index, option ->
+        order.forEachIndexed { position, index ->
             val active = selected == index
             val isAnswer = index == ex.correct
             val container = when {
@@ -69,13 +84,13 @@ fun ChoiceInput(ex: Exercise.Choice, selected: Int?, checked: Boolean?, onSelect
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        ('A' + index).toString(),
+                        ('A' + position).toString(),
                         style = MaterialTheme.typography.labelLarge,
                         color = letterColor,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        option,
+                        richAnnotated(ex.options[index]),
                         style = CodeStyle,
                         modifier = Modifier.padding(start = 12.dp),
                     )
@@ -85,8 +100,14 @@ fun ChoiceInput(ex: Exercise.Choice, selected: Int?, checked: Boolean?, onSelect
     }
 }
 
+/** @param results résultat trou par trou, ou null tant que rien n'est validé. */
 @Composable
-fun FillBlanksInput(ex: Exercise.FillBlanks, inputs: List<String>, onChange: (Int, String) -> Unit) {
+fun FillBlanksInput(
+    ex: Exercise.FillBlanks,
+    inputs: List<String>,
+    results: List<Boolean>?,
+    onChange: (Int, String) -> Unit,
+) {
     CodeBlock(ex.template)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         ex.answers.indices.forEach { i ->
@@ -96,88 +117,123 @@ fun FillBlanksInput(ex: Exercise.FillBlanks, inputs: List<String>, onChange: (In
                 label = { Text("Trou ${i + 1}") },
                 textStyle = CodeStyle,
                 singleLine = true,
+                readOnly = results != null,
+                isError = results?.getOrNull(i) == false,
+                keyboardOptions = CodeKeyboard,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
     }
 }
 
+/** Les lignes sont désignées par leur indice : deux lignes au texte identique restent distinctes. */
 @Composable
 fun OrderInput(
     ex: Exercise.OrderLines,
-    available: List<String>,
-    chosen: List<String>,
-    onPick: (String) -> Unit,
-    onRemove: (String) -> Unit,
+    available: List<Int>,
+    chosen: List<Int>,
+    enabled: Boolean,
+    onPick: (Int) -> Unit,
+    onRemove: (Int) -> Unit,
 ) {
-    Text("Touche une ligne pour la placer dans l'ordre :", style = MaterialTheme.typography.bodyMedium)
-    Spacer(Modifier.height(6.dp))
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        available.forEach { line ->
-            FilledTonalButton(
-                onClick = { onPick(line) },
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Text(line, style = CodeStyle, modifier = Modifier.weight(1f, fill = false))
+    if (available.isNotEmpty()) {
+        Text("Touche une ligne pour la placer dans l'ordre :", style = MaterialTheme.typography.bodyMedium)
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            available.forEach { line ->
+                CodeLineCard(ex.lines[line], number = null, enabled = enabled) { onPick(line) }
             }
         }
     }
-    Spacer(Modifier.height(14.dp))
-    Text("Ton ordre :", style = MaterialTheme.typography.bodyMedium, color = RustOrange)
-    Spacer(Modifier.height(6.dp))
+    Text("Ton ordre (touche une ligne pour la retirer) :", style = MaterialTheme.typography.bodyMedium, color = RustOrange)
     if (chosen.isEmpty()) {
         Text("Aucune ligne placée.", style = MaterialTheme.typography.bodyMedium, color = TextDim)
     }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         chosen.forEachIndexed { i, line ->
-            Card(
-                onClick = { onRemove(line) },
-                colors = CardDefaults.cardColors(containerColor = SurfaceAlt),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                    Text("${i + 1}.", color = RustOrange, style = CodeStyle)
-                    Text(line, style = CodeStyle, modifier = Modifier.padding(start = 10.dp))
-                }
-            }
+            CodeLineCard(ex.lines[line], number = i + 1, enabled = enabled) { onRemove(line) }
         }
     }
 }
 
 @Composable
-fun PredictInput(value: String, onChange: (String) -> Unit) {
+private fun CodeLineCard(line: String, number: Int?, enabled: Boolean, onClick: () -> Unit) {
+    Card(
+        onClick = { if (enabled) onClick() },
+        colors = CardDefaults.cardColors(containerColor = if (number == null) Surface else SurfaceAlt),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 12.dp)) {
+            if (number != null) {
+                Text("$number.", color = RustOrange, style = CodeStyle, modifier = Modifier.padding(end = 10.dp))
+            }
+            Text(highlightRust(line), style = CodeStyle)
+        }
+    }
+}
+
+@Composable
+fun PredictInput(value: String, readOnly: Boolean, onChange: (String) -> Unit) {
     OutlinedTextField(
         value = value,
         onValueChange = onChange,
-        label = { Text("Sortie exacte du programme") },
+        label = { Text("Sortie exacte du programme", color = TextDim) },
         textStyle = CodeStyle,
+        readOnly = readOnly,
+        keyboardOptions = CodeKeyboard,
         minLines = 3,
         maxLines = 8,
         modifier = Modifier.fillMaxWidth(),
     )
 }
 
+private val QuickSymbols = listOf("{", "}", "(", ")", "&", ";", ":", "\"", "!", "<", ">", "|", "=", "_", "[", "]")
+
 @Composable
-fun CodeInput(
-    value: String,
-    onChange: (String) -> Unit,
-    onRun: () -> Unit,
-    running: Boolean,
-) {
+fun CodeInput(value: String, onChange: (String) -> Unit) {
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(value)) }
+    // Le texte peut aussi être remplacé de l'extérieur (réinitialisation, brouillon chargé).
+    val shown = if (field.text == value) field else TextFieldValue(value)
+
+    fun apply(edit: CodeEditing.Edit) {
+        field = TextFieldValue(edit.text, TextRange(edit.cursor))
+        onChange(edit.text)
+    }
+
     OutlinedTextField(
-        value = value,
-        onValueChange = onChange,
+        value = shown,
+        onValueChange = { typed ->
+            val edit = CodeEditing.autoIndent(shown.text, typed.text, typed.selection.end)
+            if (edit.text != typed.text) {
+                apply(edit)
+            } else {
+                field = typed
+                if (typed.text != value) onChange(typed.text)
+            }
+        },
         label = { Text("Ton code Rust") },
         textStyle = CodeStyle,
+        visualTransformation = RustVisualTransformation,
+        keyboardOptions = CodeKeyboard,
         minLines = 10,
         maxLines = 20,
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 240.dp),
+        modifier = Modifier.fillMaxWidth(),
     )
-    Spacer(Modifier.height(10.dp))
-    FilledTonalButton(onClick = onRun, enabled = !running) {
-        Text(if (running) "Compilation…" else "Compiler et exécuter")
+    Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+        SymbolKey("tab") {
+            apply(CodeEditing.insert(shown.text, shown.selection.min, shown.selection.max, CodeEditing.INDENT))
+        }
+        QuickSymbols.forEach { symbol ->
+            SymbolKey(symbol) {
+                apply(CodeEditing.insert(shown.text, shown.selection.min, shown.selection.max, symbol))
+            }
+        }
+    }
+}
+
+@Composable
+private fun SymbolKey(label: String, onClick: () -> Unit) {
+    TextButton(onClick = onClick, modifier = Modifier.widthIn(min = 48.dp)) {
+        Text(label, style = CodeStyle.copy(color = RustOrange))
     }
 }
 
@@ -191,8 +247,10 @@ fun RunResultView(result: RunResult, expected: String?, passed: Boolean?) {
         val header = when {
             result.transportError != null -> "Connexion impossible"
             passed == true -> "Réussi"
-            passed == false -> "Pas encore"
-            else -> if (result.success) "Compilé et exécuté" else "Échec de compilation"
+            result.panicked -> "Le programme a paniqué"
+            passed == false && result.success -> "Compilé, mais la sortie est différente"
+            result.success -> "Compilé et exécuté"
+            else -> "Échec de compilation"
         }
         val color = when {
             result.transportError != null -> Danger
@@ -204,7 +262,8 @@ fun RunResultView(result: RunResult, expected: String?, passed: Boolean?) {
 
         if (result.transportError != null) {
             Spacer(Modifier.height(6.dp))
-            RichText("Vérifie ta connexion internet : cet exercice utilise le Rust Playground officiel.")
+            RichText("Vérifie ta connexion internet : le code est compilé par le Rust Playground officiel. " +
+                    "(${result.transportError})")
             return@Column
         }
 
@@ -217,16 +276,16 @@ fun RunResultView(result: RunResult, expected: String?, passed: Boolean?) {
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        if (result.stderr.isNotBlank()) {
+        if (result.diagnostics.isNotBlank()) {
             Spacer(Modifier.height(8.dp))
             Text("compilateur", style = MaterialTheme.typography.labelLarge, color = TextDim)
             Text(
-                result.stderr,
-                style = CodeStyle.copy(color = Danger),
+                result.diagnostics,
+                style = CodeStyle.copy(color = if (result.success) Warning else Danger),
                 modifier = Modifier.padding(top = 4.dp),
             )
         }
-        if (expected != null && passed != null) {
+        if (expected != null && passed == false) {
             Spacer(Modifier.height(10.dp))
             Text("sortie attendue :", style = MaterialTheme.typography.labelLarge, color = TextDim)
             Text(expected, style = CodeStyle.copy(color = TextDim), modifier = Modifier.padding(top = 4.dp))
@@ -244,7 +303,7 @@ fun HintCard(hint: String) {
     ) {
         Row(Modifier.padding(12.dp)) {
             Icon(Icons.AutoMirrored.Filled.ArrowForward, null, tint = RustOrange)
-            Text(hint, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 8.dp))
+            RichText(hint, modifier = Modifier.padding(start = 8.dp))
         }
     }
 }

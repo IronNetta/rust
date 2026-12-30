@@ -19,7 +19,7 @@ object ProgressCalc {
     fun globalFraction(state: ProgressState): Float {
         val total = Course.totalLessons + Course.totalExercises
         if (total == 0) return 0f
-        return (state.readLessons.size + state.solvedExercises.size).toFloat() / total
+        return ((state.readLessons.size + state.solvedExercises.size).toFloat() / total).coerceAtMost(1f)
     }
 
     data class NextUp(val chapter: Chapter, val label: String, val targetId: String, val isLesson: Boolean)
@@ -39,4 +39,11 @@ object ProgressCalc {
         }
         return null
     }
+
+    /** Premier exercice non réussi du chapitre, ou le premier tout court s'ils le sont tous. */
+    fun firstUnsolved(chapter: Chapter, state: ProgressState): Exercise? =
+        chapter.exercises.firstOrNull { it.id !in state.solvedExercises } ?: chapter.exercises.firstOrNull()
+
+    fun reviewList(state: ProgressState): List<Exercise> =
+        Course.chapters.flatMap { it.exercises }.filter { it.id in state.toReview }
 }

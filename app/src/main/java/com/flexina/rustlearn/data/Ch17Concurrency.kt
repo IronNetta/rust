@@ -140,7 +140,7 @@ val Ch17Concurrency = Chapter(
         Exercise.Predict(
             id = "c17-e2",
             title = "Résultat d'un thread",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "Le thread renvoie 4 × 4 = 16, et join() récupère cette valeur.",
             code = """
                 use std::thread;
@@ -168,16 +168,25 @@ val Ch17Concurrency = Chapter(
             starter = "use std::thread;\n\nfn main() {\n    \n}\n",
             expectedStdout = "21",
             hint = "let h = thread::spawn(|| 21); println!(\"{}\", h.join().unwrap());",
+            solution = """
+                use std::thread;
+
+                fn main() {
+                    let h = thread::spawn(|| 21);
+                    println!("{}", h.join().unwrap());
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c17-e5",
             title = "Créer un channel",
             prompt = "Remets les lignes dans l'ordre pour établir la communication entre threads.",
-            explanation = "On importe, on crée le channel (tx, rx), puis on lance le thread qui envoie.",
+            explanation = "On importe `mpsc`, on crée le channel (tx, rx), un thread envoie par tx, puis on reçoit par rx.",
             lines = listOf(
-                "use std::sync::mpsc;",
+                "use std::{sync::mpsc, thread};",
                 "let (tx, rx) = mpsc::channel();",
-                "tx.send(42).unwrap();",
+                "thread::spawn(move || tx.send(42).unwrap());",
+                "println!(\"{}\", rx.recv().unwrap());",
             ),
         ),
     ),

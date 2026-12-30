@@ -116,7 +116,7 @@ val Ch20Ecosystem = Chapter(
             id = "c20-e3",
             title = "Documentations locales",
             prompt = "Quelle commande génère et ouvre la documentation du projet et de ses dépendances ?",
-            explanation = "`cargo doc --open` compile la documentation Rustdoc et lance un serveur local pour la consulter.",
+            explanation = "`cargo doc --open` compile la documentation Rustdoc et l'ouvre dans ton navigateur.",
             options = listOf("cargo doc --open", "cargo man", "cargo help", "cargo readme"),
             correct = 0,
         ),

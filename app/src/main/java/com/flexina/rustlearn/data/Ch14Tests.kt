@@ -152,6 +152,15 @@ val Ch14Tests = Chapter(
             starter = "fn carre(x: i32) -> i32 {\n    \n}\n\nfn main() {\n    \n}\n",
             expectedStdout = "36",
             hint = "x * x dans la fonction, puis println!(\"{}\", carre(6));",
+            solution = """
+                fn carre(x: i32) -> i32 {
+                    x * x
+                }
+
+                fn main() {
+                    println!("{}", carre(6));
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c14-e5",

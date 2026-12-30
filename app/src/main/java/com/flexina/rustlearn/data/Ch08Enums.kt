@@ -127,7 +127,7 @@ val Ch08Enums = Chapter(
         Exercise.Predict(
             id = "c08-e2",
             title = "Matcher un enum",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "Le match correspond au variant Texte et déstructure son contenu : t vaut \"salut\".",
             code = """
                 enum Message {
@@ -156,11 +156,18 @@ val Ch08Enums = Chapter(
         Exercise.WriteCode(
             id = "c08-e4",
             title = "Utiliser unwrap_or",
-            prompt = "Écris une fonction `premier` qui renvoie Option<i32>, puis affiche sa valeur avec unwrap_or(-1) sur une liste vide. Affiche -1.",
+            prompt = "La liste `v` est vide. Récupère son premier élément avec `first()`, remplace l'absence de valeur par -1 grâce à `unwrap_or`, puis affiche le résultat.",
             explanation = "Sur une collection vide, `first()` renvoie None. `unwrap_or(-1)` fournit alors la valeur par défaut.",
             starter = "fn main() {\n    let v: Vec<i32> = vec![];\n    \n}\n",
             expectedStdout = "-1",
             hint = "let x = v.first().copied().unwrap_or(-1); puis println!(\"{x}\");",
+            solution = """
+                fn main() {
+                    let v: Vec<i32> = vec![];
+                    let x = v.first().copied().unwrap_or(-1);
+                    println!("{x}");
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c08-e5",
@@ -173,6 +180,7 @@ val Ch08Enums = Chapter(
                 "    Non,",
                 "}",
             ),
+            interchangeable = listOf(setOf(1, 2)),
         ),
     ),
 )

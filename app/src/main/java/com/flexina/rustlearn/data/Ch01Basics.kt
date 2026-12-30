@@ -163,12 +163,12 @@ val Ch01Basics = Chapter(
         Exercise.Predict(
             id = "c01-e3",
             title = "Somme de 1 à 4",
-            prompt = "Que affiche ce programme ? Écris exactement la sortie.",
+            prompt = "Qu'affiche ce programme ? Écris exactement la sortie.",
             explanation = "La boucle `for i in 1..=4` parcourt 1, 2, 3 puis 4 (les bornes sont inclusives grâce à `..=`). " +
                 "La somme vaut 10.",
             code = """
                 fn main() {
-                    let total = 0;
+                    let mut total = 0;
                     for i in 1..=4 {
                         total += i;
                     }
@@ -197,6 +197,11 @@ val Ch01Basics = Chapter(
             starter = "fn main() {\n    \n}\n",
             expectedStdout = "Bonjour, Rust !",
             hint = "La macro s'écrit println!(\"texte\"); avec un point d'exclamation après le nom.",
+            solution = """
+                fn main() {
+                    println!("Bonjour, Rust !");
+                }
+            """.trimIndent(),
         ),
     ),
 )

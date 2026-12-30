@@ -23,7 +23,7 @@ val Ch15Modules = Chapter(
                             largeur * hauteur
                         }
 
-                        mod interne {
+                        pub mod interne {
                             pub fn aide() -> &'static str {
                                 "depuis le module interne"
                             }
@@ -133,7 +133,7 @@ val Ch15Modules = Chapter(
         Exercise.Predict(
             id = "c15-e2",
             title = "Chemin de module",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "On appelle la fonction du module geo avec le chemin geo::aire(3, 4), soit 3 × 4 = 12.",
             code = """
                 mod geo {
@@ -164,6 +164,17 @@ val Ch15Modules = Chapter(
             starter = "mod maths {\n    \n}\n\nfn main() {\n    \n}\n",
             expectedStdout = "12",
             hint = "Dans le module : pub fn aire(l: u32, h: u32) -> u32 { l * h } puis println!(\"{}\", maths::aire(3, 4));",
+            solution = """
+                mod maths {
+                    pub fn aire(l: u32, h: u32) -> u32 {
+                        l * h
+                    }
+                }
+
+                fn main() {
+                    println!("{}", maths::aire(3, 4));
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c15-e5",

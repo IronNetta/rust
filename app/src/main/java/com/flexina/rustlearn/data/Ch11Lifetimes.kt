@@ -20,9 +20,7 @@ val Ch11Lifetimes = Chapter(
                 Block.Code(
                     """
                     // Erreur : le compilateur ne sait pas laquelle des deux références survit
-                    fn longest(x: &str, y: &str) -> &str {
-                        if x.len() > y.len() { x } else { y }
-                    }
+                    // fn longest(x: &str, y: &str) -> &str { ... }
 
                     // Corrigé : les deux entrées et la sortie partagent la même durée 'a
                     fn longest<'a>(x: &'a str, y: &'a str) -> &'a str {
@@ -35,7 +33,7 @@ val Ch11Lifetimes = Chapter(
                         println!("{}", longest(&s1, &s2));
                     }
                     """.trimIndent(),
-                    caption = "sortie : long",
+                    caption = "sortie : court (5 lettres contre 4)",
                 ),
                 Block.Tip(
                     "Ce que dit 'a",
@@ -58,16 +56,16 @@ val Ch11Lifetimes = Chapter(
                 Block.Numbered(
                     listOf(
                         "Chaque paramètre de référence a sa propre durée de vie.",
-                        "S'il n'y a qu'**'une** référence en entrée (méthode avec `&self`), elle est propagée à la sortie.",
-                        "S'il y a **plusieurs** entrées et que la sortie est une référence, alors — et alors seulement — " +
-                            "il faut annoter.",
+                        "S'il n'y a qu'**une** référence en entrée, sa durée de vie est propagée à la sortie.",
+                        "Dans une méthode, c'est la durée de vie de `&self` qui est propagée à la sortie. " +
+                            "Si aucune règle ne détermine la sortie, il faut annoter.",
                     )
                 ),
                 Block.Code(
                     """
                     // Rien à annoter : une seule référence en entrée
-                    fn premiere(&s: &String) -> &String {
-                        &s
+                    fn premiere(s: &String) -> &str {
+                        &s[0..1]
                     }
 
                     // Rien à annoter non plus : la sortie n'est pas une référence
@@ -142,7 +140,7 @@ val Ch11Lifetimes = Chapter(
         Exercise.Predict(
             id = "c11-e2",
             title = "La plus longue",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "longest compare les longueurs : \"court\" fait 5 caractères, \"long\" en fait 4. " +
                 "C'est donc \"court\" qui est retourné.",
             code = """
@@ -174,6 +172,15 @@ val Ch11Lifetimes = Chapter(
             starter = "fn plus_long<'a>(x: &'a str, y: &'a str) -> &'a str {\n    \n}\n\nfn main() {\n    println!(\"{}\", plus_long(\"bonjour\", \"salut\"));\n}\n",
             expectedStdout = "bonjour",
             hint = "if x.len() > y.len() { x } else { y }",
+            solution = """
+                fn plus_long<'a>(x: &'a str, y: &'a str) -> &'a str {
+                    if x.len() > y.len() { x } else { y }
+                }
+
+                fn main() {
+                    println!("{}", plus_long("bonjour", "salut"));
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c11-e5",

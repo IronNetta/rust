@@ -17,7 +17,7 @@ val Ch06SlicesStrings = Chapter(
                 ),
                 Block.Terms(
                     listOf(
-                        "String" to "Chaîne possédée, sur le tas, redimensionnable. Elle a une propriété et peut être modifiée.",
+                        "String" to "Chaîne possédée, sur le tas, redimensionnable. Elle a un propriétaire et peut être modifiée.",
                         "&str" to "Chaîne empruntée, slice de données en lecture seule. Elle n'alloue rien.",
                     )
                 ),
@@ -132,9 +132,9 @@ val Ch06SlicesStrings = Chapter(
         Exercise.Predict(
             id = "c06-e2",
             title = "Octets contre caractères",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
-            explanation = "« être » fait 4 caractères mais 6 octets en UTF-8 : les deux « ê » et « î » " +
-                "prennent 2 octets chacun. len() compte les octets.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
+            explanation = "« être » fait 4 caractères mais 5 octets en UTF-8 : le « ê » en prend 2, " +
+                "les autres lettres 1 chacune. `len()` compte les octets, `chars().count()` les caractères.",
             code = """
                 fn main() {
                     let mot = String::from("être");
@@ -142,7 +142,7 @@ val Ch06SlicesStrings = Chapter(
                     println!("{}", mot.chars().count());
                 }
             """.trimIndent(),
-            expected = "6\n4",
+            expected = "5\n4",
         ),
         Exercise.FillBlanks(
             id = "c06-e3",
@@ -160,6 +160,12 @@ val Ch06SlicesStrings = Chapter(
             starter = "fn main() {\n    \n}\n",
             expectedStdout = "RUST",
             hint = "let s = String::from(\"rust\"); puis println!(\"{}\", s.to_uppercase());",
+            solution = """
+                fn main() {
+                    let s = String::from("rust");
+                    println!("{}", s.to_uppercase());
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c06-e5",

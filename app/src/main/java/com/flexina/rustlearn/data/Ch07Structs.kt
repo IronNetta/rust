@@ -143,8 +143,8 @@ val Ch07Structs = Chapter(
         Exercise.Predict(
             id = "c07-e2",
             title = "Accès aux champs",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
-            explanation = "On accède aux champs par point. La struct tuple s'accede par index : p.0 et p.1.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
+            explanation = "On accède aux champs par point. On accède à une struct tuple par index : p.0 et p.1.",
             code = """
                 struct Point(i32, i32);
 
@@ -172,6 +172,16 @@ val Ch07Structs = Chapter(
             starter = "struct Animal {\n    nom: String,\n}\n\nfn main() {\n    \n}\n",
             expectedStdout = "Rex",
             hint = "let a = Animal { nom: String::from(\"Rex\") }; puis println!(\"{}\", a.nom);",
+            solution = """
+                struct Animal {
+                    nom: String,
+                }
+
+                fn main() {
+                    let a = Animal { nom: String::from("Rex") };
+                    println!("{}", a.nom);
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c07-e5",
@@ -179,9 +189,14 @@ val Ch07Structs = Chapter(
             prompt = "Remets les lignes dans l'ordre : déclaration, impl, puis main.",
             explanation = "On déclare le type, puis son bloc impl, puis on l'utilise dans main.",
             lines = listOf(
-                "struct Rectangle {",
-                "    largeur: u32,",
+                "struct Carre { cote: u32 }",
+                "impl Carre {",
+                "    fn aire(&self) -> u32 { self.cote * self.cote }",
                 "}",
+                "fn main() {",
+                "    let c = Carre { cote: 3 };",
+                "    println!(\"{}\", c.aire());",
+                "} // fin de main",
             ),
         ),
     ),

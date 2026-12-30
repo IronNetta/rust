@@ -60,6 +60,8 @@ sealed interface Exercise {
         override val prompt: String,
         override val explanation: String,
         val lines: List<String>,
+        /** Groupes d'indices de lignes dont l'ordre relatif est sans importance. */
+        val interchangeable: List<Set<Int>> = emptyList(),
     ) : Exercise
 
     data class Predict(
@@ -79,6 +81,7 @@ sealed interface Exercise {
         val starter: String,
         val expectedStdout: String? = null,
         val hint: String? = null,
+        val solution: String,
     ) : Exercise
 }
 
@@ -113,6 +116,12 @@ object Course {
 
     fun lesson(chapterId: String, lessonId: String): Pair<Chapter, Lesson>? =
         chapterById(chapterId)?.let { ch -> ch.lessons.firstOrNull { it.id == lessonId }?.let { ch to it } }
+
+    fun exerciseById(id: String): Exercise? =
+        chapters.firstNotNullOfOrNull { ch -> ch.exercises.firstOrNull { it.id == id } }
+
+    fun chapterAfter(id: String): Chapter? =
+        chapters.getOrNull(chapters.indexOfFirst { it.id == id } + 1)
 
     fun exercise(chapterId: String, exerciseId: String): Pair<Chapter, Exercise>? =
         chapterById(chapterId)?.let { ch -> ch.exercises.firstOrNull { it.id == exerciseId }?.let { ch to it } }

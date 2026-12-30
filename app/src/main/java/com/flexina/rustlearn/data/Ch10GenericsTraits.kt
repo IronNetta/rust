@@ -93,12 +93,12 @@ val Ch10GenericsTraits = Chapter(
             pdfSection = "JOUR 2 : MATIN — Génériques",
             blocks = listOf(
                 Block.P(
-                    "`impl Trait` dans un type de retour cache le type concret tout en gardant le " +
-                        "polymorphisme statique : rapide, mais une seule implémentation par appel."
+                    "`impl Trait` accepte (en paramètre) ou cache (en retour) un type concret tout en gardant le " +
+                        "polymorphisme statique : rapide, mais un seul type concret par appel."
                 ),
                 Block.Code(
                     """
-                    fn compter(iterateur: impl Iterator<Item = i32>) -> i32 {
+                    fn compter(iterateur: impl Iterator<Item = i32>) -> usize {
                         iterateur.count()
                     }
 
@@ -146,7 +146,7 @@ val Ch10GenericsTraits = Chapter(
         Exercise.Predict(
             id = "c10-e2",
             title = "Fonction générique",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "La fonction générique renvoie sa valeur telle quelle. Le compilateur instancie T = i32.",
             code = """
                 fn identite<T>(v: T) -> T {
@@ -165,7 +165,7 @@ val Ch10GenericsTraits = Chapter(
             prompt = "Complète la contrainte pour autoriser la comparaison avec >.",
             explanation = "Sans contrainte, un type générique ne peut pas être comparé. `PartialOrd` apporte l'opérateur `>`.",
             template = "fn plus_grand<T: ___>(a: T, b: T) -> T {\n    if a > b { a } else { b }\n}",
-            answers = listOf(listOf("PartialOrd")),
+            answers = listOf(listOf("PartialOrd", "Ord", "std::cmp::PartialOrd", "std::cmp::Ord")),
         ),
         Exercise.WriteCode(
             id = "c10-e4",
@@ -175,6 +175,23 @@ val Ch10GenericsTraits = Chapter(
             starter = "trait Dire {\n    fn dire(&self) -> String;\n}\n\nstruct Dog;\n\nfn main() {\n    \n}\n",
             expectedStdout = "Woof",
             hint = "impl Dire for Dog { fn dire(&self) -> String { String::from(\"Woof\") } } puis println!(\"{}\", Dog.dire());",
+            solution = """
+                trait Dire {
+                    fn dire(&self) -> String;
+                }
+
+                struct Dog;
+
+                impl Dire for Dog {
+                    fn dire(&self) -> String {
+                        String::from("Woof")
+                    }
+                }
+
+                fn main() {
+                    println!("{}", Dog.dire());
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c10-e5",

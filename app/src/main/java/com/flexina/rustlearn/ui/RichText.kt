@@ -14,6 +14,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.graphics.Color
@@ -107,7 +108,8 @@ fun CodeBlock(
     code: String,
     caption: String? = null,
     modifier: Modifier = Modifier,
-    accent: androidx.compose.ui.graphics.Color = RustOrange,
+    accent: Color = RustOrange,
+    onTry: ((String) -> Unit)? = null,
 ) {
     val clipboard = LocalClipboardManager.current
     val scroll = rememberScrollState()
@@ -132,16 +134,20 @@ fun CodeBlock(
                 .padding(12.dp)
         ) {
             Text(
-                text = code,
-                fontFamily = Mono,
-                style = MaterialTheme.typography.bodyMedium.copy(color = Color(0xFFD7E0EA)),
-                lineHeight = MaterialTheme.typography.bodyLarge.lineHeight,
+                text = remember(code) { highlightRust(code) },
+                style = CodeStyle,
+                softWrap = false,
             )
         }
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.End,
         ) {
+            if (onTry != null) {
+                TextButton(onClick = { onTry(code) }) {
+                    Text("essayer", style = MaterialTheme.typography.labelLarge, color = RustOrange)
+                }
+            }
             TextButton(onClick = { clipboard.setText(AnnotatedString(code)) }) {
                 Text("copier", style = MaterialTheme.typography.labelLarge, color = TextDim)
             }

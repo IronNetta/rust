@@ -66,6 +66,17 @@ class ExerciseEngineTest {
     }
 
     @Test
+    fun orderAcceptsInterchangeableLinesOnlyWithinTheirGroup() {
+        val ex = Exercise.OrderLines(
+            id = "e7", title = "t", prompt = "p", explanation = "x",
+            lines = listOf("enum R {", "Oui,", "Non,", "}"), interchangeable = listOf(setOf(1, 2)),
+        )
+        assertTrue(ExerciseEngine.checkOrderLines(ex, listOf("enum R {", "Non,", "Oui,", "}")))
+        assertFalse(ExerciseEngine.checkOrderLines(ex, listOf("Oui,", "enum R {", "Non,", "}")))
+        assertFalse(ExerciseEngine.checkOrderLines(ex, listOf("enum R {", "Oui,", "Oui,", "}")))
+    }
+
+    @Test
     fun predictedOutputIgnoresTrailingBlankLines() {
         val ex = Exercise.Predict(
             id = "e6", title = "t", prompt = "p", explanation = "x",
@@ -91,7 +102,7 @@ class ExerciseEngineTest {
         val blanks = Exercise.FillBlanks("x", "t", "p", "x", "", emptyList())
         val order = Exercise.OrderLines("x", "t", "p", "x", emptyList())
         val predict = Exercise.Predict("x", "t", "p", "x", "", "")
-        val write = Exercise.WriteCode("x", "t", "p", "x", "", null, null)
+        val write = Exercise.WriteCode("x", "t", "p", "x", "", null, null, "")
         assertEquals("Trous à remplir", blanks.typeLabel())
         assertEquals("Remettre en ordre", order.typeLabel())
         assertEquals("Prédire la sortie", predict.typeLabel())

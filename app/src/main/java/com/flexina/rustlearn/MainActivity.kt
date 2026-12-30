@@ -9,7 +9,7 @@ import com.flexina.rustlearn.ui.theme.RustLearnTheme
 
 class MainActivity : ComponentActivity() {
 
-    private val store by lazy { ProgressStore(applicationContext).also { it.load() } }
+    private val store by lazy { ProgressStore(applicationContext) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

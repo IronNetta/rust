@@ -18,6 +18,7 @@ val Ch16SmartPointers = Chapter(
                 ),
                 Block.Code(
                     """
+                    #[derive(Debug)]
                     enum Liste {
                         Vide,
                         Noeud(i32, Box<Liste>),
@@ -47,7 +48,7 @@ val Ch16SmartPointers = Chapter(
             pdfSection = "JOUR 3 : MATIN — Rc",
             blocks = listOf(
                 Block.P(
-                    "La règle « une seule propriété » parfois empêche le partage. `Rc<T>` (single-thread) " +
+                    "La règle « un seul propriétaire » empêche parfois le partage. `Rc<T>` (single-thread) " +
                         "et `Arc<T>` (multi-thread) comptabilisent le nombre de propriétaires."
                 ),
                 Block.Code(
@@ -58,7 +59,7 @@ val Ch16SmartPointers = Chapter(
                     let b = Rc::clone(&a);      // clone du pointeur, pas de la valeur
                     let c = Rc::clone(&a);
 
-                    println!("proprietaires : {}", Rc::strong_count(&a));
+                    println!("propriétaires : {}", Rc::strong_count(&a));
                     println!("valeurs : {} {} {}", a, b, c);
                     """.trimIndent(),
                     caption = "sortie : propriétaires : 3",
@@ -71,7 +72,7 @@ val Ch16SmartPointers = Chapter(
                     )
                 ),
                 Block.Warn(
-                    "Rcclone n'est pas gratuit",
+                    "Rc::clone n'est pas gratuit",
                     "`Rc::clone` incrémente un compteur, ce qui n'est pas nul. Et un cycle `Rc` (A pointe vers B " +
                         "et B pointe vers A) fuit la mémoire : il faut `Weak` pour le casser.",
                 ),
@@ -135,7 +136,7 @@ val Ch16SmartPointers = Chapter(
         Exercise.Predict(
             id = "c16-e2",
             title = "Comptage de références",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "Rc::clone incrémente le compteur de propriétaires : a, b et c partagent la même valeur, " +
                 "donc strong_count vaut 3.",
             code = """
@@ -166,6 +167,12 @@ val Ch16SmartPointers = Chapter(
             starter = "fn main() {\n    \n}\n",
             expectedStdout = "7",
             hint = "let b = Box::new(7); puis println!(\"{b}\");",
+            solution = """
+                fn main() {
+                    let b = Box::new(7);
+                    println!("{b}");
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c16-e5",

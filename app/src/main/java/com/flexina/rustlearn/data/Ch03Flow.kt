@@ -154,7 +154,7 @@ val Ch03Flow = Chapter(
         Exercise.Predict(
             id = "c03-e2",
             title = "Compteur pair",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "n vaut 0, puis 2, puis 4. À 4, la condition `n < 5` est encore vraie donc on incrémente une fois " +
                 "de plus : n vaut 6 et la boucle s'arrête.",
             code = """
@@ -184,6 +184,13 @@ val Ch03Flow = Chapter(
             starter = "fn main() {\n    \n}\n",
             expectedStdout = "1\n2\n3\n4\n5",
             hint = "La plage inclusive s'écrit 1..=5, et println!(\"{i}\") dans la boucle.",
+            solution = """
+                fn main() {
+                    for i in 1..=5 {
+                        println!("{i}");
+                    }
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c03-e5",

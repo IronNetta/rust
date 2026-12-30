@@ -139,7 +139,7 @@ val Ch12Collections = Chapter(
         Exercise.Predict(
             id = "c12-e2",
             title = "Somme d'itérateur",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "iter().sum() additionne tous les éléments : 1 + 2 + 3 + 4 = 10.",
             code = """
                 fn main() {
@@ -166,6 +166,13 @@ val Ch12Collections = Chapter(
             starter = "fn main() {\n    let mut v = vec![3, 1, 2];\n    \n}\n",
             expectedStdout = "[1, 2, 3]",
             hint = "v.sort(); puis println!(\"{v:?}\");",
+            solution = """
+                fn main() {
+                    let mut v = vec![3, 1, 2];
+                    v.sort();
+                    println!("{v:?}");
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c12-e5",

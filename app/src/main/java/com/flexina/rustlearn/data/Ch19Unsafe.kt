@@ -117,7 +117,7 @@ val Ch19Unsafe = Chapter(
         Exercise.Predict(
             id = "c19-e2",
             title = "Déréférence d'un pointeur",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "Le pointeur brut pointe vers v qui vaut 5. Dans le bloc unsafe, la déréférence donne 5.",
             code = """
                 fn main() {
@@ -146,6 +146,15 @@ val Ch19Unsafe = Chapter(
             starter = "fn main() {\n    \n}\n",
             expectedStdout = "9",
             hint = "let v = 9; let p: *const i32 = &v; unsafe { println!(\"{}\", *p); }",
+            solution = """
+                fn main() {
+                    let v = 9;
+                    let p: *const i32 = &v;
+                    unsafe {
+                        println!("{}", *p);
+                    }
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c19-e5",

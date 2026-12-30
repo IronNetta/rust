@@ -28,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flexina.rustlearn.data.Chapter
 import com.flexina.rustlearn.data.Lesson
-import com.flexina.rustlearn.progress.ProgressStore
 import com.flexina.rustlearn.ui.BlockView
 import com.flexina.rustlearn.ui.theme.RustOrange
 import com.flexina.rustlearn.ui.theme.SurfaceAlt
@@ -38,7 +37,8 @@ import com.flexina.rustlearn.ui.theme.SurfaceAlt
 fun LessonScreen(
     chapter: Chapter,
     lesson: Lesson,
-    progress: ProgressStore,
+    finishLabel: String,
+    onTryCode: (String) -> Unit,
     onBack: () -> Unit,
     onFinished: () -> Unit,
 ) {
@@ -65,7 +65,7 @@ fun LessonScreen(
                     .fillMaxWidth()
                     .padding(16.dp),
             ) {
-                Text("J'ai lu cette leçon")
+                Text(finishLabel)
             }
         },
     ) { padding ->
@@ -101,7 +101,7 @@ fun LessonScreen(
             }
 
             items(lesson.blocks.size) { index ->
-                BlockView(lesson.blocks[index])
+                BlockView(lesson.blocks[index], onTryCode = onTryCode)
             }
         }
     }

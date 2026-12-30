@@ -163,7 +163,7 @@ val Ch09PatternMatching = Chapter(
         Exercise.Predict(
             id = "c09-e2",
             title = "Avec une garde",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "n vaut 7. Il n'est ni 0, ni négatif, ni pair (7 % 2 = 1). Il tombe donc sur le motif `_`.",
             code = """
                 fn main() {
@@ -190,10 +190,18 @@ val Ch09PatternMatching = Chapter(
             id = "c09-e4",
             title = "Matcher une valeur",
             prompt = "Écris un match sur la valeur 2 qui affiche \"deux\" (et \"autre\" pour n'importe quelle autre valeur).",
-            explanation = "Chaque branche est `motif => expression`. Le `_` capture tout ce qui n'a pas été matched.",
+            explanation = "Chaque branche est `motif => expression`. Le `_` capture tout ce qu'aucun autre motif n'a capturé.",
             starter = "fn main() {\n    \n}\n",
             expectedStdout = "deux",
             hint = "match 2 { 1 => println!(\"un\"), 2 => println!(\"deux\"), _ => println!(\"autre\") }",
+            solution = """
+                fn main() {
+                    match 2 {
+                        2 => println!("deux"),
+                        _ => println!("autre"),
+                    }
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c09-e5",
@@ -207,6 +215,7 @@ val Ch09PatternMatching = Chapter(
                 "    _ => \"autre\",",
                 "}",
             ),
+            interchangeable = listOf(setOf(1, 2)),
         ),
     ),
 )

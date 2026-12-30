@@ -33,9 +33,23 @@ object ExerciseEngine {
             ex.answers[i].any { normalizeCode(it) == normalizeCode(given) }
         }
 
-    fun checkOrderLines(ex: Exercise.OrderLines, given: List<String>): Boolean =
-        given.size == ex.lines.size &&
-            given.indices.all { normalizeCode(given[it]) == normalizeCode(ex.lines[it]) }
+    fun checkOrderLines(ex: Exercise.OrderLines, given: List<String>): Boolean {
+        if (given.size != ex.lines.size) return false
+        val actual = given.map(::normalizeCode)
+        val expected = ex.lines.map(::normalizeCode)
+        val grouped = ex.interchangeable.flatten().toSet()
+        return expected.indices.all { it in grouped || actual[it] == expected[it] } &&
+            ex.interchangeable.all { group ->
+                group.map { actual[it] }.sorted() == group.map { expected[it] }.sorted()
+            }
+    }
+
+    /** Ordre mélangé des lignes, jamais déjà correct quand c'est évitable. */
+    fun shuffledLines(ex: Exercise.OrderLines): List<Int> {
+        val order = ex.lines.indices.toList()
+        val shuffled = order.shuffled()
+        return if (checkOrderLines(ex, shuffled.map { ex.lines[it] })) order.reversed() else shuffled
+    }
 
     fun checkPredict(ex: Exercise.Predict, given: String): Boolean =
         normalizeOutput(given) == normalizeOutput(ex.expected)

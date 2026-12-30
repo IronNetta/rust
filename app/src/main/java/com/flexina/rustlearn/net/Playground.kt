@@ -2,7 +2,9 @@ package com.flexina.rustlearn.net
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import org.json.JSONException
 import org.json.JSONObject
+import java.io.IOException
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -12,7 +14,18 @@ data class RunResult(
     val stderr: String,
     val transportError: String?,
 ) {
-    val hasOutput: Boolean get() = stdout.isNotBlank() || stderr.isNotBlank()
+    /** Sortie d'erreur sans le bavardage de cargo ("Compiling…", "Finished…", "Running…"). */
+    val diagnostics: String
+        get() = stderr.lines()
+            .filterNot { line -> cargoNoise.any { line.trimStart().startsWith(it) } }
+            .joinToString("\n")
+            .trim('\n')
+
+    val panicked: Boolean get() = !success && "panicked at" in stderr
+
+    private companion object {
+        val cargoNoise = listOf("Compiling ", "Finished ", "Running ")
+    }
 }
 
 object Playground {
@@ -57,8 +70,10 @@ object Playground {
                 stderr = json.optString("stderr", ""),
                 transportError = null,
             )
-        } catch (t: Throwable) {
-            RunResult(false, "", "", t.message ?: "connexion impossible")
+        } catch (e: IOException) {
+            RunResult(false, "", "", e.message ?: "connexion impossible")
+        } catch (e: JSONException) {
+            RunResult(false, "", "", "réponse illisible du Playground")
         } finally {
             conn?.disconnect()
         }

@@ -17,9 +17,9 @@ val Ch04Ownership = Chapter(
                 ),
                 Block.Numbered(
                     listOf(
-                        "Chaque valeur a **une seule** propriété (owner) à la fois.",
-                        "Il ne peut y avoir qu'une propriété à la fois.",
-                        "Quand la propriété sort du périmètre, la valeur est **détruite**.",
+                        "Chaque valeur a un **propriétaire** (owner) : une variable.",
+                        "Il ne peut y avoir qu'**un seul** propriétaire à la fois.",
+                        "Quand le propriétaire sort de la portée (scope), la valeur est **détruite**.",
                     )
                 ),
                 Block.P(
@@ -124,7 +124,7 @@ val Ch04Ownership = Chapter(
         Exercise.Choice(
             id = "c04-e1",
             title = "Après un déplacement",
-            prompt = "Après `let s2 = s1;` où `s1` est un String, que vaut-il ?",
+            prompt = "Après `let s2 = s1;` où `s1` est un String, que devient `s1` ?",
             explanation = "String n'est pas Copy : l'affectation déplace la propriété. " +
                 "s1 est invalidée et toute utilisation provoque une erreur de compilation.",
             options = listOf(
@@ -138,7 +138,7 @@ val Ch04Ownership = Chapter(
         Exercise.Predict(
             id = "c04-e2",
             title = "Types Copy",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "i32 est Copy : `let b = a;` copie la valeur et `a` reste utilisable. " +
                 "Les deux affichent 5.",
             code = """
@@ -167,6 +167,12 @@ val Ch04Ownership = Chapter(
             starter = "fn main() {\n    \n}\n",
             expectedStdout = "Bonjour",
             hint = "let mot = String::from(\"Bonjour\"); puis println!(\"{mot}\");",
+            solution = """
+                fn main() {
+                    let mot = String::from("Bonjour");
+                    println!("{mot}");
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c04-e5",

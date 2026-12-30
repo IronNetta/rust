@@ -134,7 +134,7 @@ val Ch02Types = Chapter(
         Exercise.Predict(
             id = "c02-e2",
             title = "Somme d'un tableau",
-            prompt = "Que affiche ce programme ? Écris la sortie exacte.",
+            prompt = "Qu'affiche ce programme ? Écris la sortie exacte.",
             explanation = "La boucle parcourt les trois valeurs du tableau : 10 + 20 + 30 = 60.",
             code = """
                 fn main() {
@@ -164,6 +164,15 @@ val Ch02Types = Chapter(
             starter = "fn double(n: i32) -> i32 {\n    \n}\n\nfn main() {\n    \n}\n",
             expectedStdout = "42",
             hint = "Dans double : `n * 2` sans point-virgule. Dans main : `println!(\"{}\", double(21));`",
+            solution = """
+                fn double(n: i32) -> i32 {
+                    n * 2
+                }
+
+                fn main() {
+                    println!("{}", double(21));
+                }
+            """.trimIndent(),
         ),
         Exercise.OrderLines(
             id = "c02-e5",

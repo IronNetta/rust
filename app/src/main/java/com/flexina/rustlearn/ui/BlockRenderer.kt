@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -41,6 +42,7 @@ fun Callout(
             .padding(vertical = 6.dp)
             .background(SurfaceAlt, RoundedCornerShape(10.dp))
             .padding(14.dp)
+            .height(IntrinsicSize.Min)
     ) {
         Box(
             Modifier
@@ -62,7 +64,7 @@ fun Callout(
 }
 
 @Composable
-fun BlockView(block: Block, modifier: Modifier = Modifier) {
+fun BlockView(block: Block, modifier: Modifier = Modifier, onTryCode: ((String) -> Unit)? = null) {
     when (block) {
         is Block.H2 -> Text(
             text = block.text,
@@ -73,7 +75,13 @@ fun BlockView(block: Block, modifier: Modifier = Modifier) {
 
         is Block.P -> RichText(block.text, modifier.padding(vertical = 6.dp))
 
-        is Block.Code -> CodeBlock(block.rust, block.caption, modifier)
+        is Block.Code -> CodeBlock(
+            code = block.rust,
+            caption = block.caption,
+            modifier = modifier,
+            // Seuls les programmes complets sont exécutables tels quels.
+            onTry = onTryCode?.takeIf { "fn main()" in block.rust },
+        )
 
         is Block.Console -> Column(modifier) {
             if (block.caption != null) {
