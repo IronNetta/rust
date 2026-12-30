@@ -11,7 +11,8 @@ des exercices corrigés tout de suite, puis de vrais projets à construire sur t
 </p>
 
 **Sommaire** : [Contenu](#contenu) · [Installation](#installation) · [Utilisation](#utilisation) ·
-[Dépannage](#dépannage) · [Développement](#développement)
+[Dépannage](#dépannage) · [Développement](#développement) ·
+[Licence](#licence)
 
 ## Contenu
 
@@ -20,12 +21,27 @@ des exercices corrigés tout de suite, puis de vrais projets à construire sur t
 - **Un Playground** pour écrire et exécuter du Rust depuis le téléphone
 - **La révision des erreurs**, la recherche de leçons et le suivi de la progression
 
-Le cours s'inspire de *Comprehensive Rust*, dont la version française est jointe
-([PDF](Comprehensive-Rust-francais.pdf)).
+Le cours est adapté de [*Comprehensive Rust*](https://google.github.io/comprehensive-rust/), développé par l'équipe
+Android de Google et publié sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr). Une
+[traduction française en PDF](Comprehensive-Rust-francais.pdf), sous la même licence, est jointe. Cette application
+n'est ni affiliée à Google ni approuvée par Google.
 
 ## Installation
 
-Il n'y a pas encore d'APK à télécharger : l'app se compile sur un ordinateur, puis s'installe par câble USB.
+### Le plus simple : télécharger l'APK
+
+Il te faut un téléphone sous **Android 8.0 ou plus récent**. Aucun ordinateur n'est nécessaire.
+
+1. Sur le téléphone, ouvre la [dernière version](https://github.com/IronNetta/rust/releases/latest) et télécharge
+   le fichier `.apk`.
+2. Ouvre le fichier et autorise ton navigateur à installer des applications quand Android le demande.
+3. Appuie sur **Installer**. Android peut avertir que l'application ne vient pas du Play Store : c'est normal ici.
+
+Pour mettre à jour, installe la nouvelle version par-dessus l'ancienne : ta progression est conservée.
+
+### Compiler depuis un ordinateur
+
+Cette méthode sert à modifier l'application, ou à la construire soi-même sous Windows, Linux ou macOS.
 
 **Il te faut :**
 
@@ -33,7 +49,7 @@ Il n'y a pas encore d'APK à télécharger : l'app se compile sur un ordinateur,
 - un ordinateur sous Windows, Linux ou macOS, avec quelques Go libres
 - une connexion internet pour la première compilation
 
-### 1. Préparer le téléphone
+#### 1. Préparer le téléphone
 
 1. Ouvre **Paramètres > À propos du téléphone** et appuie 7 fois sur **Numéro de build**.
    Son emplacement varie selon les marques.
@@ -41,7 +57,7 @@ Il n'y a pas encore d'APK à télécharger : l'app se compile sur un ordinateur,
    (et **Installer via USB** si l'option existe).
 3. Branche le téléphone et accepte la demande d'autorisation qui s'affiche.
 
-### 2. Installer les outils
+#### 2. Installer les outils
 
 Il faut Git, un JDK (17 ou 21) et Android Studio, qui fournit le SDK Android.
 
@@ -108,16 +124,14 @@ source ~/.zshrc
 **Sur les trois systèmes**, lance ensuite Android Studio une fois et suis l'assistant : il télécharge le SDK
 et te fait accepter les licences.
 
-### 3. Récupérer le code
+#### 3. Récupérer le code
 
 ```sh
 git clone https://github.com/IronNetta/rust.git
 cd rust
 ```
 
-Le dépôt est privé : ton compte GitHub doit y avoir accès.
-
-### 4. Compiler et installer
+#### 4. Compiler et installer
 
 **Avec Android Studio** : ouvre le dossier `rust`, attends la fin de la synchronisation, choisis ton téléphone
 dans la barre du haut et clique sur **Run** ▶.
@@ -136,7 +150,7 @@ le câble n'est plus nécessaire.
 `app/build/outputs/apk/debug/app-debug.apk` sur le téléphone et ouvre-le. Android demandera d'autoriser
 l'installation depuis cette source.
 
-### Mettre à jour
+#### Mettre à jour
 
 ```sh
 git pull
@@ -221,7 +235,7 @@ se trouve **Réinitialiser la progression**.
 | `No connected devices!` | Vérifie le débogage USB et l'autorisation sur l'écran du téléphone, puis essaie un autre câble. |
 | `licences have not been accepted` | Dans Android Studio : **Settings > Languages & Frameworks > Android SDK**, installe *Android 15 (API 35)* et accepte les licences. |
 | `Unsupported class file major version` | Ton JDK est trop récent pour Gradle : utilise le 17 ou le 21. |
-| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'app a été installée depuis un autre ordinateur. Il faut la désinstaller d'abord, ce qui **efface la progression**. |
+| `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | L'app installée vient d'une autre source (APK téléchargé ou autre ordinateur). Il faut la désinstaller d'abord, ce qui **efface la progression**. |
 | Le code ne s'exécute pas dans l'app | Vérifie la connexion du téléphone. |
 
 ## Développement
@@ -240,7 +254,8 @@ app/src/main/java/com/flexina/rustlearn/
 Sous Windows, remplace `./gradlew` par `.\gradlew.bat`.
 
 ```sh
-./gradlew assembleDebug         # crée l'APK
+./gradlew assembleDebug         # crée l'APK de développement
+./gradlew assembleRelease       # crée l'APK à publier
 ./gradlew testDebugUnitTest     # lance les tests
 ```
 
@@ -256,3 +271,11 @@ RUSTLEARN_PROJECTS=1 ./gradlew testDebugUnitTest --tests '*ProjectBuildTest*'
 ```
 
 `RUSTLEARN_PROJECTS=p3` ne vérifie que le projet 3.
+
+## Licence
+
+Le code de l'application est sous [licence MIT](LICENSE) : tu peux l'utiliser, le modifier et le redistribuer en gardant
+la mention d'origine.
+
+Le PDF et les textes du cours, adaptés de *Comprehensive Rust*, restent sous licence
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr).

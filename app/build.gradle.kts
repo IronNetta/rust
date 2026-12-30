@@ -22,6 +22,8 @@ android {
             isMinifyEnabled = false
         }
         release {
+            // Même clé que les versions de développement : une mise à jour garde la progression.
+            signingConfig = signingConfigs.getByName("debug")
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
