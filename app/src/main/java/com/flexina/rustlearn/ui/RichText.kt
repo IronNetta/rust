@@ -1,31 +1,39 @@
 package com.flexina.rustlearn.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ContentCopy
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import com.flexina.rustlearn.ui.theme.LocalPalette
 import com.flexina.rustlearn.ui.theme.Mono
+import com.flexina.rustlearn.ui.theme.Outline
 import com.flexina.rustlearn.ui.theme.RustOrange
+import com.flexina.rustlearn.ui.theme.Surface
 import com.flexina.rustlearn.ui.theme.SurfaceAlt
 import com.flexina.rustlearn.ui.theme.TextDim
 
@@ -86,7 +94,7 @@ fun richAnnotated(text: String): AnnotatedString = buildAnnotatedString {
                 SpanStyle(
                     fontFamily = Mono,
                     color = RustOrange,
-                    background = SurfaceAlt,
+                    background = LocalPalette.current.text.copy(alpha = 0.08f),
                     fontWeight = FontWeight.Medium,
                 )
             ) { append(seg.value) }
@@ -108,54 +116,55 @@ fun CodeBlock(
     code: String,
     caption: String? = null,
     modifier: Modifier = Modifier,
-    accent: Color = RustOrange,
     onTry: ((String) -> Unit)? = null,
 ) {
     val clipboard = LocalClipboardManager.current
-    val scroll = rememberScrollState()
+    val syntax = LocalPalette.current.syntax
     Column(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(Surface)
+            .border(1.dp, Outline, RoundedCornerShape(12.dp))
     ) {
-        if (caption != null) {
-            Text(
-                text = caption,
-                style = MaterialTheme.typography.labelLarge,
-                color = accent,
-                modifier = Modifier.padding(bottom = 4.dp),
-            )
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(SurfaceAlt, RoundedCornerShape(10.dp))
-                .horizontalScroll(scroll)
-                .padding(12.dp)
-        ) {
-            Text(
-                text = remember(code) { highlightRust(code) },
-                style = CodeStyle,
-                softWrap = false,
-            )
-        }
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End,
+            Modifier
+                .fillMaxWidth()
+                .background(SurfaceAlt)
+                .padding(start = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
+            Text(
+                caption ?: "Code",
+                style = MaterialTheme.typography.labelMedium,
+                color = TextDim,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(vertical = 8.dp),
+            )
             if (onTry != null) {
-                TextButton(onClick = { onTry(code) }) {
-                    Text("essayer", style = MaterialTheme.typography.labelLarge, color = RustOrange)
+                IconButton(onClick = { onTry(code) }) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = "Essayer ce code", tint = RustOrange)
                 }
             }
-            TextButton(onClick = { clipboard.setText(AnnotatedString(code)) }) {
-                Text("copier", style = MaterialTheme.typography.labelLarge, color = TextDim)
+            IconButton(onClick = { clipboard.setText(AnnotatedString(code)) }) {
+                Icon(
+                    Icons.Default.ContentCopy,
+                    contentDescription = "Copier le code",
+                    tint = TextDim,
+                    modifier = Modifier.size(18.dp),
+                )
             }
         }
+        Text(
+            text = remember(code, syntax) { highlightRust(code, syntax) },
+            style = CodeStyle,
+            softWrap = false,
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(14.dp),
+        )
     }
-}
-
-@Composable
-fun DividerLine(modifier: Modifier = Modifier) {
-    HorizontalDivider(color = Color(0xFF2B3440), modifier = modifier)
 }

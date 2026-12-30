@@ -27,7 +27,7 @@ import java.io.File
 /** Parcourt la vraie application, du premier lancement à la révision des erreurs. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-@Config(qualifiers = "w400dp-h850dp-xhdpi")
+@Config(qualifiers = "w360dp-h770dp-night-xhdpi")
 class AppFlowTest {
 
     @get:Rule
@@ -78,7 +78,7 @@ class AppFlowTest {
 
         click("Suivant")
         repeat(chapter.exercises.size - 1) { i ->
-            waitFor("Exercice ${i + 2}/")
+            waitFor(chapter.exercises[i + 1].prompt.take(20))
             shot("4-exercice-${i + 2}")
             click("Passer")
         }
@@ -87,6 +87,7 @@ class AppFlowTest {
         click("Terminer")
 
         waitFor("Exercices")
+        shot("9-chapitre")
         rule.onNodeWithContentDescription("Retour").performClick()
         waitFor("Réviser mes erreurs")
         shot("6-accueil-revision")
@@ -96,9 +97,9 @@ class AppFlowTest {
         click("Valider")
         waitFor("Bravo !")
         click("Suivant")
-        waitFor("1/1 du premier coup")
+        waitFor("Sans faute")
         click("Terminer")
-        waitFor("Chapitres")
+        waitFor("Les bases")
         rule.waitUntil(5_000) {
             rule.onAllNodes(hasText("Réviser mes erreurs")).fetchSemanticsNodes().isEmpty()
         }
@@ -111,7 +112,7 @@ class AppFlowTest {
         shot("7-recherche")
         rule.onNodeWithContentDescription("Effacer la recherche").performClick()
 
-        rule.onNodeWithContentDescription("Playground").performClick()
+        click("Playground")
         waitFor("Bonjour, {nom} !")
         shot("8-playground")
         rule.onNode(hasSetTextAction()).performTextReplacement("fn main() { }")
@@ -119,5 +120,25 @@ class AppFlowTest {
         waitFor("fn main() { }")
         rule.onNodeWithText("tab").performScrollTo().performClick()
         rule.onNodeWithText("Compiler et exécuter").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w360dp-h770dp-notnight-xhdpi")
+    fun tabsAndLessonExampleInLightTheme() {
+        shot("clair-1-accueil")
+        click("Progression")
+        waitFor("Par chapitre")
+        shot("clair-2-progression")
+        click("Cours")
+        rule.onNode(hasSetTextAction()).performTextInput("borrow checker")
+        waitFor("11 · ")
+        rule.onNodeWithText("Pourquoi annoter des durées de vie").performClick()
+        waitFor("Leçon 1 sur")
+        shot("clair-3-lecon")
+        rule.onNodeWithContentDescription("Essayer ce code").performClick()
+        waitFor("Essayer le code")
+        shot("clair-4-essai")
+        rule.onNodeWithContentDescription("Retour").performClick()
+        waitFor("Leçon 1 sur")
     }
 }

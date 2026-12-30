@@ -23,7 +23,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flexina.rustlearn.data.Block
 import com.flexina.rustlearn.ui.theme.Mono
+import com.flexina.rustlearn.ui.theme.Outline
 import com.flexina.rustlearn.ui.theme.RustOrange
+import com.flexina.rustlearn.ui.theme.Surface
 import com.flexina.rustlearn.ui.theme.SurfaceAlt
 import com.flexina.rustlearn.ui.theme.Success
 import com.flexina.rustlearn.ui.theme.TextDim
@@ -40,7 +42,7 @@ fun Callout(
         modifier = modifier
             .fillMaxWidth()
             .padding(vertical = 6.dp)
-            .background(SurfaceAlt, RoundedCornerShape(10.dp))
+            .background(accent.copy(alpha = 0.10f), RoundedCornerShape(12.dp))
             .padding(14.dp)
             .height(IntrinsicSize.Min)
     ) {
@@ -95,7 +97,7 @@ fun BlockView(block: Block, modifier: Modifier = Modifier, onTryCode: ((String) 
             Row(
                 Modifier
                     .fillMaxWidth()
-                    .background(Color(0xFF0B0F14), RoundedCornerShape(10.dp))
+                    .background(SurfaceAlt, RoundedCornerShape(10.dp))
                     .padding(12.dp)
             ) {
                 Text(
@@ -143,12 +145,12 @@ fun BlockView(block: Block, modifier: Modifier = Modifier, onTryCode: ((String) 
             modifier
                 .fillMaxWidth()
                 .padding(vertical = 6.dp)
-                .background(SurfaceAlt, RoundedCornerShape(10.dp))
+                .background(Surface, RoundedCornerShape(12.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             block.rows.forEachIndexed { index, (term, definition) ->
-                if (index > 0) HorizontalDivider(color = Color(0xFF2B3440))
+                if (index > 0) HorizontalDivider(color = Outline)
                 Column {
                     Text(
                         term,

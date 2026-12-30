@@ -9,16 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,6 +28,7 @@ import androidx.compose.ui.unit.dp
 import com.flexina.rustlearn.net.Playground
 import com.flexina.rustlearn.net.RunResult
 import com.flexina.rustlearn.progress.ProgressStore
+import com.flexina.rustlearn.ui.AppTopBar
 import com.flexina.rustlearn.ui.theme.RustOrange
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -45,9 +41,8 @@ private const val STARTER = """fn main() {
 }
 """
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PlaygroundScreen(progress: ProgressStore, initialCode: String?, onBack: () -> Unit) {
+fun PlaygroundScreen(progress: ProgressStore, initialCode: String?, onBack: (() -> Unit)?) {
     // Vide tant que le brouillon n'est pas chargé, pour ne pas l'écraser.
     var code by rememberSaveable { mutableStateOf(initialCode) }
     LaunchedEffect(Unit) {
@@ -68,20 +63,7 @@ fun PlaygroundScreen(progress: ProgressStore, initialCode: String?, onBack: () -
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text("Playground", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
-            )
+            AppTopBar(if (onBack == null) "Playground" else "Essayer le code", onBack)
         },
         bottomBar = {
             Button(
@@ -109,9 +91,8 @@ fun PlaygroundScreen(progress: ProgressStore, initialCode: String?, onBack: () -
                 .verticalScroll(rememberScrollState())
         ) {
             Text(
-                "Vrai code Rust, compilé par le Rust Playground officiel. Nécessite internet.",
+                "Écris du Rust, il est compilé en ligne par le Playground officiel.",
                 style = MaterialTheme.typography.bodyMedium,
-                color = RustOrange,
             )
             Spacer(Modifier.height(10.dp))
             code?.let { current -> CodeInput(value = current, onChange = { code = it }) }

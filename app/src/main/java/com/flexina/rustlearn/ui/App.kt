@@ -1,6 +1,32 @@
 package com.flexina.rustlearn.ui
 
 import android.net.Uri
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Code
+import androidx.compose.material.icons.filled.Insights
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Text
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -35,6 +61,13 @@ object Routes {
     fun exercise(chapterId: String, exerciseId: String) = "exercise/$chapterId/$exerciseId"
 }
 
+private enum class Tab(val pattern: String, val route: String, val label: String, val icon: ImageVector) {
+    Course(Routes.HOME, Routes.HOME, "Cours", Icons.AutoMirrored.Filled.MenuBook),
+    Playground(Routes.PLAYGROUND, Routes.playground(), "Playground", Icons.Default.Code),
+    Progress(Routes.PROGRESS, Routes.PROGRESS, "Progression", Icons.Default.Insights),
+}
+
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun App(progress: ProgressStore) {
     val nav = rememberNavController()
@@ -50,22 +83,71 @@ fun App(progress: ProgressStore) {
         nav.navigate(Routes.exercise(chapterId, exerciseId))
     }
 
-    NavHost(navController = nav, startDestination = Routes.HOME) {
+    val entry by nav.currentBackStackEntryAsState()
+    // Un exemple ouvert depuis une leçon est une étape de la leçon, pas l'onglet Playground.
+    val tab = Tab.entries.firstOrNull {
+        it.pattern == entry?.destination?.route && entry?.arguments?.getString("code") == null
+    }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .safeDrawingPadding()
+    ) {
+        AppNavHost(nav, progress, ::openLesson, ::openExercise, Modifier.weight(1f))
+        if (tab != null && !WindowInsets.isImeVisible) {
+            NavigationBar(containerColor = MaterialTheme.colorScheme.surface) {
+                Tab.entries.forEach { item ->
+                    NavigationBarItem(
+                        selected = item == tab,
+                        onClick = {
+                            nav.navigate(item.route) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        },
+                        icon = { Icon(item.icon, contentDescription = null) },
+                        label = { Text(item.label) },
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun AppNavHost(
+    nav: NavHostController,
+    progress: ProgressStore,
+    openLesson: (String, String) -> Unit,
+    openExercise: (String, String) -> Unit,
+    modifier: Modifier,
+) {
+    NavHost(
+        navController = nav,
+        startDestination = Routes.HOME,
+        modifier = modifier,
+        enterTransition = { fadeIn(tween(200)) + slideInHorizontally(tween(200)) { it / 12 } },
+        exitTransition = { fadeOut(tween(120)) },
+        popEnterTransition = { fadeIn(tween(200)) },
+        popExitTransition = { fadeOut(tween(120)) + slideOutHorizontally(tween(200)) { it / 12 } },
+    ) {
 
         composable(Routes.HOME) {
             HomeScreen(
                 progress = progress,
                 onOpenChapter = { nav.navigate(Routes.chapter(it)) },
-                onOpenLesson = ::openLesson,
-                onOpenExercise = ::openExercise,
+                onOpenLesson = openLesson,
+                onOpenExercise = openExercise,
                 onOpenReview = { nav.navigate(Routes.REVIEW) },
-                onOpenPlayground = { nav.navigate(Routes.playground()) },
                 onOpenProgress = { nav.navigate(Routes.PROGRESS) },
             )
         }
 
         composable(Routes.PROGRESS) {
-            ProgressScreen(progress = progress, onBack = { nav.popBackStack() })
+            ProgressScreen(progress = progress, onOpenChapter = { nav.navigate(Routes.chapter(it)) })
         }
 
         composable(
@@ -77,10 +159,11 @@ fun App(progress: ProgressStore) {
                 },
             ),
         ) { entry ->
+            val example = entry.arguments?.getString("code")
             PlaygroundScreen(
                 progress = progress,
-                initialCode = entry.arguments?.getString("code"),
-                onBack = { nav.popBackStack() },
+                initialCode = example,
+                onBack = if (example == null) null else { { nav.popBackStack() } },
             )
         }
 

@@ -1,35 +1,30 @@
 package com.flexina.rustlearn.ui.screens
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import com.flexina.rustlearn.ui.ProgressBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,20 +34,29 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.flexina.rustlearn.data.Course
 import com.flexina.rustlearn.data.CourseSearch
 import com.flexina.rustlearn.data.ProgressCalc
+import com.flexina.rustlearn.progress.ProgressState
 import com.flexina.rustlearn.progress.ProgressStore
+import com.flexina.rustlearn.ui.AppTopBar
+import com.flexina.rustlearn.ui.CardShape
+import com.flexina.rustlearn.ui.ChapterRow
+import com.flexina.rustlearn.ui.ListRow
+import com.flexina.rustlearn.ui.Pill
+import com.flexina.rustlearn.ui.ProgressRing
+import com.flexina.rustlearn.ui.RowGroup
+import com.flexina.rustlearn.ui.SectionTitle
+import com.flexina.rustlearn.ui.StepBadge
 import com.flexina.rustlearn.ui.theme.RustOrange
 import com.flexina.rustlearn.ui.theme.Surface
-import com.flexina.rustlearn.ui.theme.SurfaceAlt
 import com.flexina.rustlearn.ui.theme.TextDim
 import com.flexina.rustlearn.ui.theme.Warning
 import java.time.LocalDate
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     progress: ProgressStore,
@@ -60,77 +64,41 @@ fun HomeScreen(
     onOpenLesson: (chapterId: String, lessonId: String) -> Unit,
     onOpenExercise: (chapterId: String, exerciseId: String) -> Unit,
     onOpenReview: () -> Unit,
-    onOpenPlayground: () -> Unit,
     onOpenProgress: () -> Unit,
 ) {
     val state by progress.state.collectAsState()
     val next = ProgressCalc.nextUp(state)
     val reviewCount = ProgressCalc.reviewList(state).size
-    val streak = state.streakOn(LocalDate.now().toEpochDay())
     var query by rememberSaveable { mutableStateOf("") }
-    val searching = query.isNotBlank()
     val hits = remember(query) { CourseSearch.search(query) }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = { Text("Apprendre Rust", fontWeight = FontWeight.Bold) },
-                actions = {
-                    IconButton(onClick = onOpenPlayground) {
-                        Icon(Icons.Default.Code, contentDescription = "Playground")
-                    }
-                    IconButton(onClick = onOpenProgress) {
-                        Icon(Icons.Default.Insights, contentDescription = "Progression")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
-            )
-        },
+        topBar = { AppTopBar("Apprendre Rust") },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 16.dp, end = 16.dp, bottom = 32.dp
-            ),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            item(key = "search") {
-                OutlinedTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    placeholder = { Text("Rechercher une leçon", color = TextDim) },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    trailingIcon = if (query.isEmpty()) null else {
-                        {
-                            IconButton(onClick = { query = "" }) {
-                                Icon(Icons.Default.Close, contentDescription = "Effacer la recherche")
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            item(key = "search") { SearchField(query) { query = it } }
 
-            if (searching) {
-                if (hits.isEmpty()) {
-                    item { Text("Aucune leçon trouvée.", style = MaterialTheme.typography.bodyMedium) }
-                }
-                items(hits, key = { "hit-" + it.lesson.id }) { hit ->
-                    Card(
-                        onClick = { onOpenLesson(hit.chapter.id, hit.lesson.id) },
-                        colors = CardDefaults.cardColors(containerColor = Surface),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Column(Modifier.padding(16.dp)) {
-                            Text(hit.lesson.title, style = MaterialTheme.typography.titleMedium)
-                            Text(hit.chapter.title, style = MaterialTheme.typography.bodyMedium)
+            if (query.isNotBlank()) {
+                item {
+                    if (hits.isEmpty()) {
+                        Text("Aucune leçon trouvée.", style = MaterialTheme.typography.bodyMedium)
+                    } else {
+                        RowGroup(hits) { hit ->
+                            ListRow(
+                                onClick = { onOpenLesson(hit.chapter.id, hit.lesson.id) },
+                                leading = {
+                                    StepBadge(Icons.AutoMirrored.Filled.MenuBook, hit.lesson.id in state.readLessons)
+                                },
+                                title = hit.lesson.title,
+                                subtitle = hit.chapter.title,
+                            )
                         }
                     }
                 }
@@ -138,131 +106,125 @@ fun HomeScreen(
             }
 
             item {
-                Card(
-                    onClick = {
-                        when {
-                            next == null -> onOpenProgress()
-                            next.isLesson -> onOpenLesson(next.chapter.id, next.targetId)
-                            else -> onOpenExercise(next.chapter.id, next.targetId)
-                        }
-                    },
-                    colors = CardDefaults.cardColors(containerColor = SurfaceAlt),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(Modifier.padding(16.dp)) {
-                        Row {
-                            Text(
-                                if (state.readLessons.isEmpty()) "Commencer" else "Reprendre",
-                                style = MaterialTheme.typography.labelLarge,
-                                color = RustOrange,
-                                modifier = Modifier.weight(1f),
-                            )
-                            if (streak > 0) {
-                                Text(
-                                    if (streak == 1) "1 jour d'affilée" else "$streak jours d'affilée",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    color = Warning,
-                                )
-                            }
-                        }
-                        Spacer(Modifier.height(6.dp))
-                        Text(
-                            text = next?.let { "${it.chapter.title} — ${it.label}" }
-                                ?: "Cours terminé, bravo !",
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                        )
-                        Spacer(Modifier.height(12.dp))
-                        ProgressBar(
-                            fraction = ProgressCalc.globalFraction(state),
-                            trackColor = Surface,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        Spacer(Modifier.height(8.dp))
-                        Text(
-                            "${state.readLessons.size}/${Course.totalLessons} leçons · " +
-                                "${state.solvedExercises.size}/${Course.totalExercises} exercices",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                ResumeCard(state, next) {
+                    when {
+                        next == null -> onOpenProgress()
+                        next.isLesson -> onOpenLesson(next.chapter.id, next.targetId)
+                        else -> onOpenExercise(next.chapter.id, next.targetId)
                     }
                 }
             }
 
             if (reviewCount > 0) {
                 item {
-                    Card(
-                        onClick = onOpenReview,
-                        colors = CardDefaults.cardColors(containerColor = SurfaceAlt),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Default.Replay, contentDescription = null, tint = Warning)
-                            Column(Modifier.padding(start = 12.dp)) {
-                                Text(
-                                    "Réviser mes erreurs",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    if (reviewCount == 1) "1 exercice à refaire" else "$reviewCount exercices à refaire",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                            }
-                        }
-                    }
-                }
-            }
-
-            item {
-                Text(
-                    "Chapitres",
-                    style = MaterialTheme.typography.titleLarge,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-
-            items(Course.chapters, key = { it.id }) { chapter ->
-                val read = ProgressCalc.lessonsRead(chapter, state)
-                val solved = ProgressCalc.exercisesSolved(chapter, state)
-                val fraction = ProgressCalc.chapterFraction(chapter, state)
-                Card(
-                    onClick = { onOpenChapter(chapter.id) },
-                    colors = CardDefaults.cardColors(containerColor = Surface),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
                     Row(
-                        Modifier.padding(16.dp),
+                        Modifier
+                            .fillMaxWidth()
+                            .clip(CardShape)
+                            .background(Warning.copy(alpha = 0.12f))
+                            .clickable(onClick = onOpenReview)
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Column(Modifier.weight(1f)) {
+                        Icon(Icons.Default.Replay, contentDescription = null, tint = Warning)
+                        Column {
+                            Text("Réviser mes erreurs", style = MaterialTheme.typography.titleMedium)
                             Text(
-                                chapter.title,
-                                style = MaterialTheme.typography.titleMedium,
-                                color = if (fraction >= 1f) RustOrange else MaterialTheme.colorScheme.onSurface,
-                            )
-                            Spacer(Modifier.height(2.dp))
-                            Text(chapter.subtitle, style = MaterialTheme.typography.bodyMedium)
-                            Spacer(Modifier.height(10.dp))
-                            ProgressBar(
-                                fraction = fraction,
-                                trackColor = SurfaceAlt,
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Spacer(Modifier.height(6.dp))
-                            Text(
-                                "$read/${chapter.lessons.size} leçons · $solved/${chapter.exercises.size} exercices",
+                                if (reviewCount == 1) "1 exercice à refaire" else "$reviewCount exercices à refaire",
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                         }
-                        Spacer(Modifier.width(8.dp))
-                        Icon(
-                            Icons.AutoMirrored.Filled.ArrowForward,
-                            contentDescription = null,
-                            tint = TextDim,
-                        )
                     }
                 }
             }
+
+            items(Course.parts, key = { it.title }) { part ->
+                val done = part.chapters.count { ProgressCalc.chapterFraction(it, state) >= 1f }
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SectionTitle(part.title, trailing = "$done/${part.chapters.size}")
+                    RowGroup(part.chapters) { chapter ->
+                        ChapterRow(chapter, state) { onOpenChapter(chapter.id) }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = query,
+        onValueChange = onChange,
+        placeholder = { Text("Rechercher une leçon", color = TextDim) },
+        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = TextDim) },
+        trailingIcon = if (query.isEmpty()) null else {
+            {
+                IconButton(onClick = { onChange("") }) {
+                    Icon(Icons.Default.Close, contentDescription = "Effacer la recherche")
+                }
+            }
+        },
+        singleLine = true,
+        shape = CircleShape,
+        colors = OutlinedTextFieldDefaults.colors(
+            unfocusedContainerColor = Surface,
+            focusedContainerColor = Surface,
+            unfocusedBorderColor = Color.Transparent,
+        ),
+        modifier = Modifier.fillMaxWidth(),
+    )
+}
+
+@Composable
+private fun ResumeCard(state: ProgressState, next: ProgressCalc.NextUp?, onClick: () -> Unit) {
+    val streak = state.streakOn(LocalDate.now().toEpochDay())
+    val fraction = ProgressCalc.globalFraction(state)
+    val started = state.readLessons.isNotEmpty() || state.solvedExercises.isNotEmpty()
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(Surface)
+            .padding(18.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            ProgressRing(fraction, size = 76.dp, stroke = 7.dp) {
+                Text("${(fraction * 100).toInt()} %", style = MaterialTheme.typography.titleMedium)
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                if (next == null) {
+                    Text("Cours terminé, bravo !", style = MaterialTheme.typography.titleLarge)
+                } else {
+                    Text(
+                        "${if (next.isLesson) "Leçon" else "Exercice"} · ${next.chapter.name}",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = RustOrange,
+                    )
+                    Text(next.label, style = MaterialTheme.typography.titleLarge)
+                }
+                if (streak > 0) {
+                    Pill(
+                        if (streak == 1) "1 jour d'affilée" else "$streak jours d'affilée",
+                        Warning,
+                        Modifier.padding(top = 6.dp),
+                    )
+                }
+            }
+        }
+        Button(onClick = onClick, modifier = Modifier.fillMaxWidth()) {
+            Text(
+                when {
+                    next == null -> "Voir ma progression"
+                    started -> "Reprendre"
+                    else -> "Commencer"
+                }
+            )
         }
     }
 }

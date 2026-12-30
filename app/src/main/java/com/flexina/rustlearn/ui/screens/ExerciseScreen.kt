@@ -10,21 +10,23 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import com.flexina.rustlearn.ui.ProgressBar
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -44,9 +46,13 @@ import com.flexina.rustlearn.net.Playground
 import com.flexina.rustlearn.net.RunResult
 import com.flexina.rustlearn.progress.ProgressStore
 import com.flexina.rustlearn.ui.Callout
+import com.flexina.rustlearn.ui.CardShape
+import com.flexina.rustlearn.ui.Pill
+import com.flexina.rustlearn.ui.ProgressRing
 import com.flexina.rustlearn.ui.CodeBlock
 import com.flexina.rustlearn.ui.RichText
 import com.flexina.rustlearn.ui.theme.Danger
+import com.flexina.rustlearn.ui.AppTopBar
 import com.flexina.rustlearn.ui.theme.RustOrange
 import com.flexina.rustlearn.ui.theme.Success
 import com.flexina.rustlearn.ui.theme.TextDim
@@ -57,7 +63,6 @@ import kotlinx.coroutines.launch
  *
  * @param nextLabel libellé de l'étape proposée après la série, ou null s'il n'y en a pas.
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExerciseScreen(
     title: String,
@@ -75,24 +80,7 @@ fun ExerciseScreen(
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (current != null) "Exercice ${index + 1}/${exercises.size} · $title" else title,
-                        style = MaterialTheme.typography.titleMedium,
-                        maxLines = 1,
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Retour")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background,
-                    titleContentColor = MaterialTheme.colorScheme.onBackground,
-                ),
-            )
+            AppTopBar(title, onBack)
         },
     ) { padding ->
         Column(
@@ -111,11 +99,13 @@ fun ExerciseScreen(
                 )
                 return@Column
             }
-            ProgressBar(
-                fraction = (index + 1).toFloat() / exercises.size,
-                trackColor = MaterialTheme.colorScheme.surfaceVariant,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                ProgressBar((index + 1).toFloat() / exercises.size, Modifier.weight(1f), height = 8.dp)
+                Text("${index + 1}/${exercises.size}", style = MaterialTheme.typography.labelLarge, color = TextDim)
+            }
             Spacer(Modifier.height(14.dp))
             key(current.id) {
                 ExerciseRunner(
@@ -145,11 +135,19 @@ private fun SeriesSummary(
         verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        ProgressRing(
+            fraction = solvedFirstTry.toFloat() / total.coerceAtLeast(1),
+            size = 140.dp,
+            stroke = 12.dp,
+            color = if (solvedFirstTry == total) Success else RustOrange,
+        ) {
+            Text("$solvedFirstTry/$total", style = MaterialTheme.typography.headlineMedium)
+        }
+        Spacer(Modifier.height(4.dp))
         Text("Série terminée", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "$solvedFirstTry/$total du premier coup",
-            style = MaterialTheme.typography.titleLarge,
-            color = if (solvedFirstTry == total) Success else RustOrange,
+            if (solvedFirstTry == total) "Sans faute, bravo !" else "$solvedFirstTry sur $total du premier coup",
+            style = MaterialTheme.typography.bodyLarge,
         )
         if (solvedFirstTry < total) {
             Text(
@@ -196,11 +194,22 @@ private fun ExerciseRunner(
     var runResult by remember { mutableStateOf<RunResult?>(null) }
     var running by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val scroll = rememberScrollState()
+    val haptics = LocalHapticFeedback.current
+
+    // La correction et la sortie du compilateur s'affichent en bas : on les amène à l'écran.
+    LaunchedEffect(checked, runResult) {
+        if (checked != null || runResult != null) {
+            repeat(2) { withFrameNanos {} }
+            scroll.animateScrollTo(scroll.maxValue)
+        }
+    }
 
     fun submit(correct: Boolean) {
         onAnswer(correct, !correctionSeen)
         checked = correct
         correctionSeen = true
+        haptics.performHapticFeedback(HapticFeedbackType.LongPress)
     }
 
     fun retry() {
@@ -229,11 +238,11 @@ private fun ExerciseRunner(
             Modifier
                 .fillMaxWidth()
                 .weight(1f)
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scroll),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(exercise.title, style = MaterialTheme.typography.titleLarge, color = RustOrange)
-            Text(exercise.typeLabel(), style = MaterialTheme.typography.bodyMedium, color = TextDim)
+            Pill(exercise.typeLabel(), RustOrange)
+            Text(exercise.title, style = MaterialTheme.typography.titleLarge)
             RichText(exercise.prompt)
 
             when (val ex = exercise) {
@@ -290,12 +299,14 @@ private fun ExerciseRunner(
             checked?.let { ok ->
                 if (!ok) ExpectedAnswer(exercise)
                 Callout(
-                    title = if (ok) "Bravo !" else "Pas tout à fait",
+                    title = "Explication",
                     text = exercise.explanation,
                     accent = if (ok) Success else Danger,
                 )
             }
         }
+
+        checked?.let { Verdict(it) }
 
         Row(
             Modifier
@@ -349,6 +360,23 @@ private fun ExerciseRunner(
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun Verdict(ok: Boolean) {
+    val color = if (ok) Success else Danger
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp)
+            .background(color.copy(alpha = 0.14f), CardShape)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(if (ok) Icons.Default.CheckCircle else Icons.Default.Cancel, contentDescription = null, tint = color)
+        Text(if (ok) "Bravo !" else "Pas tout à fait", style = MaterialTheme.typography.titleMedium, color = color)
     }
 }
 

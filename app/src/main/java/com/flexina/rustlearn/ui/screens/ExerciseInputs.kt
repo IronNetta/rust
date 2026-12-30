@@ -42,6 +42,10 @@ import com.flexina.rustlearn.ui.highlightRust
 import com.flexina.rustlearn.ui.richAnnotated
 import com.flexina.rustlearn.ui.RichText
 import com.flexina.rustlearn.ui.theme.Danger
+import androidx.compose.foundation.BorderStroke
+import com.flexina.rustlearn.ui.CardShape
+import com.flexina.rustlearn.ui.theme.LocalPalette
+import com.flexina.rustlearn.ui.theme.Outline
 import com.flexina.rustlearn.ui.theme.RustOrange
 import com.flexina.rustlearn.ui.theme.Surface
 import com.flexina.rustlearn.ui.theme.SurfaceAlt
@@ -76,7 +80,9 @@ fun ChoiceInput(ex: Exercise.Choice, order: List<Int>, selected: Int?, checked: 
             }
             Card(
                 onClick = { if (checked == null) onSelect(index) },
+                shape = CardShape,
                 colors = CardDefaults.cardColors(containerColor = container),
+                border = BorderStroke(1.5.dp, if (letterColor == TextDim) Outline else letterColor),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
@@ -166,7 +172,7 @@ private fun CodeLineCard(line: String, number: Int?, enabled: Boolean, onClick: 
             if (number != null) {
                 Text("$number.", color = RustOrange, style = CodeStyle, modifier = Modifier.padding(end = 10.dp))
             }
-            Text(highlightRust(line), style = CodeStyle)
+            Text(highlightRust(line, LocalPalette.current.syntax), style = CodeStyle)
         }
     }
 }
@@ -212,7 +218,7 @@ fun CodeInput(value: String, onChange: (String) -> Unit) {
         },
         label = { Text("Ton code Rust") },
         textStyle = CodeStyle,
-        visualTransformation = RustVisualTransformation,
+        visualTransformation = RustVisualTransformation(LocalPalette.current.syntax),
         keyboardOptions = CodeKeyboard,
         minLines = 10,
         maxLines = 20,

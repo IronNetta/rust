@@ -27,7 +27,14 @@ data class Chapter(
     val pdfSection: String?,
     val lessons: List<Lesson>,
     val exercises: List<Exercise>,
-)
+) {
+    /** Le titre est de la forme « 04 · Propriété ». */
+    val number: String get() = title.substringBefore(" · ")
+    val name: String get() = title.substringAfter(" · ")
+}
+
+/** Regroupement de chapitres affiché sur l'accueil. */
+data class Part(val title: String, val chapters: List<Chapter>)
 
 sealed interface Exercise {
     val id: String
@@ -86,28 +93,16 @@ sealed interface Exercise {
 }
 
 object Course {
-    val chapters: List<Chapter> = buildList {
-        add(Ch01Basics)
-        add(Ch02Types)
-        add(Ch03Flow)
-        add(Ch04Ownership)
-        add(Ch05Borrowing)
-        add(Ch06SlicesStrings)
-        add(Ch07Structs)
-        add(Ch08Enums)
-        add(Ch09PatternMatching)
-        add(Ch10GenericsTraits)
-        add(Ch11Lifetimes)
-        add(Ch12Collections)
-        add(Ch13Errors)
-        add(Ch14Tests)
-        add(Ch15Modules)
-        add(Ch16SmartPointers)
-        add(Ch17Concurrency)
-        add(Ch18Async)
-        add(Ch19Unsafe)
-        add(Ch20Ecosystem)
-    }
+    val parts: List<Part> = listOf(
+        Part("Les bases", listOf(Ch01Basics, Ch02Types, Ch03Flow)),
+        Part("Propriété et mémoire", listOf(Ch04Ownership, Ch05Borrowing, Ch06SlicesStrings)),
+        Part("Modéliser ses données", listOf(Ch07Structs, Ch08Enums, Ch09PatternMatching)),
+        Part("Abstraire", listOf(Ch10GenericsTraits, Ch11Lifetimes, Ch12Collections)),
+        Part("Écrire du code solide", listOf(Ch13Errors, Ch14Tests, Ch15Modules)),
+        Part("Rust avancé", listOf(Ch16SmartPointers, Ch17Concurrency, Ch18Async, Ch19Unsafe, Ch20Ecosystem)),
+    )
+
+    val chapters: List<Chapter> = parts.flatMap { it.chapters }
 
     val totalLessons: Int get() = chapters.sumOf { it.lessons.size }
     val totalExercises: Int get() = chapters.sumOf { it.exercises.size }

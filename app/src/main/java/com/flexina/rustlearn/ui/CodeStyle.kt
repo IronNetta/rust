@@ -1,5 +1,7 @@
 package com.flexina.rustlearn.ui
 
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -10,31 +12,37 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.sp
 import com.flexina.rustlearn.exercise.RustHighlighter
 import com.flexina.rustlearn.exercise.TokenKind
+import com.flexina.rustlearn.ui.theme.LocalPalette
 import com.flexina.rustlearn.ui.theme.Mono
+import com.flexina.rustlearn.ui.theme.SyntaxColors
 
-val CodeTextColor = Color(0xFFD7E0EA)
+val CodeStyle: TextStyle
+    @Composable @ReadOnlyComposable
+    get() = TextStyle(
+        fontFamily = Mono,
+        fontSize = 13.5.sp,
+        lineHeight = 21.sp,
+        color = LocalPalette.current.syntax.plain,
+    )
 
-val CodeStyle = TextStyle(fontFamily = Mono, fontSize = 14.sp, lineHeight = 21.sp, color = CodeTextColor)
-
-private fun colorOf(kind: TokenKind): Color = when (kind) {
-    TokenKind.Keyword -> Color(0xFFFF7B72)
-    TokenKind.Type -> Color(0xFFFFA657)
-    TokenKind.Text -> Color(0xFFA5D6FF)
-    TokenKind.Number -> Color(0xFF79C0FF)
-    TokenKind.Comment -> Color(0xFF8B98A5)
-    TokenKind.Macro, TokenKind.Function -> Color(0xFFD2A8FF)
-    TokenKind.Lifetime -> Color(0xFF7EE787)
-    TokenKind.Attribute -> Color(0xFF9BA7B4)
+private fun SyntaxColors.of(kind: TokenKind): Color = when (kind) {
+    TokenKind.Keyword -> keyword
+    TokenKind.Type -> type
+    TokenKind.Text -> text
+    TokenKind.Number -> number
+    TokenKind.Comment, TokenKind.Attribute -> comment
+    TokenKind.Macro, TokenKind.Function -> function
+    TokenKind.Lifetime -> lifetime
 }
 
-fun highlightRust(code: String): AnnotatedString = AnnotatedString(
+fun highlightRust(code: String, colors: SyntaxColors): AnnotatedString = AnnotatedString(
     text = code,
     spanStyles = RustHighlighter.tokenize(code).map {
-        AnnotatedString.Range(SpanStyle(color = colorOf(it.kind)), it.start, it.end)
+        AnnotatedString.Range(SpanStyle(color = colors.of(it.kind)), it.start, it.end)
     },
 )
 
-object RustVisualTransformation : VisualTransformation {
+data class RustVisualTransformation(private val colors: SyntaxColors) : VisualTransformation {
     override fun filter(text: AnnotatedString): TransformedText =
-        TransformedText(highlightRust(text.text), OffsetMapping.Identity)
+        TransformedText(highlightRust(text.text, colors), OffsetMapping.Identity)
 }
