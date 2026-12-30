@@ -3,6 +3,7 @@ package com.flexina.rustlearn.progress
 import android.content.Context
 import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
@@ -34,6 +35,8 @@ class ProgressStore(context: Context) {
     private val correctKey = intPreferencesKey("correct_answers")
     private val streakKey = intPreferencesKey("streak")
     private val lastDayKey = longPreferencesKey("last_active_day")
+    /** Aperçu des projets avant la fin du cours : lu ici, jamais écrit par l'app. */
+    private val projectsUnlockedKey = booleanPreferencesKey("projects_unlocked")
     private val draftKey = stringPreferencesKey("playground_draft")
 
     val state: StateFlow<ProgressState> = dataStore.data
@@ -69,6 +72,7 @@ class ProgressStore(context: Context) {
         correctAnswers = this[correctKey] ?: 0,
         streak = this[streakKey] ?: 0,
         lastActiveDay = this[lastDayKey] ?: ProgressState.NEVER,
+        projectsUnlocked = this[projectsUnlockedKey] ?: false,
     )
 
     private fun MutablePreferences.write(state: ProgressState) {

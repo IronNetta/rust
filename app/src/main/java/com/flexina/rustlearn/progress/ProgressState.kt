@@ -9,6 +9,7 @@ data class ProgressState(
     val correctAnswers: Int = 0,
     val streak: Int = 0,
     val lastActiveDay: Long = NEVER,
+    val projectsUnlocked: Boolean = false,
 ) {
     val successPercent: Int? get() = if (attempts == 0) null else correctAnswers * 100 / attempts
 

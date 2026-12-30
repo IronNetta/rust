@@ -31,6 +31,7 @@ object ProgressCalc {
 
     /** Leçons et exercices restants avant de débloquer les projets. */
     fun stepsBeforeProjects(state: ProgressState): Int =
+        if (state.projectsUnlocked) 0 else
         Course.totalLessons + Course.totalExercises - courseStepsDone(state)
 
     data class NextUp(val chapter: Chapter, val label: String, val targetId: String, val isLesson: Boolean)
