@@ -31,7 +31,7 @@ class ContentRenderTest {
 
     @Test
     fun everyLessonRenders() {
-        val lessons = Course.chapters.flatMap { c -> c.lessons.map { c to it } }
+        val lessons = (Course.chapters + Course.projects).flatMap { c -> c.lessons.map { c to it } }
         var current by mutableStateOf(lessons.first())
         rule.setContent {
             RustLearnTheme {
@@ -47,7 +47,7 @@ class ContentRenderTest {
     @Test
     fun everyExerciseRenders() {
         val store = ProgressStore(rule.activity)
-        val exercises = Course.chapters.flatMap { it.exercises }
+        val exercises = Course.allExercises
         var current by mutableStateOf(exercises.first())
         rule.setContent {
             RustLearnTheme {

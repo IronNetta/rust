@@ -80,8 +80,8 @@ fun ProgressScreen(progress: ProgressStore, onOpenChapter: (String) -> Unit) {
                         }
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        StatTile("${state.readLessons.size}/${Course.totalLessons}", "leçons lues", Modifier.weight(1f))
-                        StatTile("${state.solvedExercises.size}/${Course.totalExercises}", "exercices réussis", Modifier.weight(1f))
+                        StatTile("${ProgressCalc.courseLessonsRead(state)}/${Course.totalLessons}", "leçons lues", Modifier.weight(1f))
+                        StatTile("${ProgressCalc.courseExercisesSolved(state)}/${Course.totalExercises}", "exercices réussis", Modifier.weight(1f))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                         StatTile(state.successPercent?.let { "$it %" } ?: "–", "de bonnes réponses", Modifier.weight(1f))

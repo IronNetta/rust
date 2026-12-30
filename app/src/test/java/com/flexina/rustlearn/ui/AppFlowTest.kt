@@ -2,6 +2,7 @@ package com.flexina.rustlearn.ui
 
 import android.graphics.Bitmap
 import android.graphics.Canvas
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.hasSetTextAction
@@ -16,6 +17,9 @@ import androidx.compose.ui.test.performTextReplacement
 import com.flexina.rustlearn.MainActivity
 import com.flexina.rustlearn.data.Course
 import com.flexina.rustlearn.data.Exercise
+import com.flexina.rustlearn.data.ProgressCalc
+import com.flexina.rustlearn.progress.ProgressStore
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -32,6 +36,16 @@ class AppFlowTest {
 
     @get:Rule
     val rule = createAndroidComposeRule<MainActivity>()
+
+    /** Le DataStore est partagé par tous les tests du processus. */
+    @Before
+    fun resetProgress() {
+        val store = ProgressStore(rule.activity)
+        store.answer("sentinelle", correct = true, firstTry = true)
+        rule.waitUntil(5_000) { "sentinelle" in store.state.value.solvedExercises }
+        store.reset()
+        rule.waitUntil(5_000) { store.state.value.solvedExercises.isEmpty() }
+    }
 
     private val chapter = Course.chapters.first()
 
@@ -103,6 +117,39 @@ class AppFlowTest {
         rule.waitUntil(5_000) {
             rule.onAllNodes(hasText("Réviser mes erreurs")).fetchSemanticsNodes().isEmpty()
         }
+    }
+
+    @Test
+    fun projectsAreLockedUntilTheCourseIsDone() {
+        click("Projets")
+        waitFor("Termine d'abord les bases")
+        shot("10-projets-verrouilles")
+        rule.onNodeWithText("Outil en ligne de commande").assertIsDisplayed()
+        rule.onAllNodes(hasText("Commencer le projet")).assertCountEquals(0)
+        click("Continuer le cours")
+        waitFor("Les bases")
+        rule.onNodeWithText("Commencer").assertIsDisplayed()
+    }
+
+    @Test
+    fun finishedCourseUnlocksProjects() {
+        val store = ProgressStore(rule.activity)
+        Course.chapters.forEach { c ->
+            c.lessons.forEach { store.readLesson(it.id) }
+            c.exercises.forEach { store.answer(it.id, correct = true, firstTry = true) }
+        }
+        rule.waitUntil(20_000) { ProgressCalc.stepsBeforeProjects(store.state.value) == 0 }
+        click("Projets")
+        waitFor("Commencer le projet")
+        shot("11-projets")
+        rule.onAllNodes(hasText("Commencer le projet"))[0].performClick()
+        waitFor("Étapes, sur ton ordinateur")
+        shot("12-projet")
+        click("Sauvegarder en JSON")
+        waitFor("Étape 4 sur 8")
+        shot("13-etape")
+        click("C'est fait, étape suivante")
+        waitFor("Étape 5 sur 8")
     }
 
     @Test

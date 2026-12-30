@@ -1,5 +1,6 @@
 package com.flexina.rustlearn.ui
 
+import android.content.Intent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,9 +20,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flexina.rustlearn.data.Block
+import com.flexina.rustlearn.data.FileAction
+import com.flexina.rustlearn.data.ShellKind
 import com.flexina.rustlearn.ui.theme.Mono
 import com.flexina.rustlearn.ui.theme.Outline
 import com.flexina.rustlearn.ui.theme.RustOrange
@@ -141,6 +145,9 @@ fun BlockView(block: Block, modifier: Modifier = Modifier, onTryCode: ((String) 
         is Block.Tip -> Callout(block.title, block.text, Success, modifier)
         is Block.Warn -> Callout(block.title, block.text, Warning, modifier)
 
+        is Block.FileEdit -> FileEditView(block, modifier)
+        is Block.Shell -> ShellView(block, modifier)
+
         is Block.Terms -> Column(
             modifier
                 .fillMaxWidth()
@@ -161,6 +168,51 @@ fun BlockView(block: Block, modifier: Modifier = Modifier, onTryCode: ((String) 
                     Spacer(Modifier.height(2.dp))
                     RichText(definition)
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun FileEditView(edit: Block.FileEdit, modifier: Modifier) {
+    val context = LocalContext.current
+    val isRust = edit.path.endsWith(".rs")
+    Column(modifier) {
+        val action = edit.action
+        if (action is FileAction.Replace) {
+            CodeBlock(action.old, caption = "${edit.path} · à remplacer", highlight = isRust)
+        }
+        CodeBlock(
+            code = edit.text,
+            caption = edit.path + when (action) {
+                FileAction.Write -> ""
+                FileAction.Append -> " · à ajouter à la fin"
+                is FileAction.Replace -> " · par ceci"
+            },
+            highlight = isRust,
+            onShare = {
+                val send = Intent(Intent.ACTION_SEND)
+                    .setType("text/plain")
+                    .putExtra(Intent.EXTRA_SUBJECT, edit.path)
+                    .putExtra(Intent.EXTRA_TEXT, edit.text)
+                context.startActivity(Intent.createChooser(send, edit.path))
+            },
+        )
+    }
+}
+
+@Composable
+private fun ShellView(shell: Block.Shell, modifier: Modifier) {
+    Column(modifier) {
+        CodeBlock(
+            code = shell.command,
+            caption = if (shell.kind == ShellKind.Server) "Terminal · reste actif, Ctrl+C pour arrêter" else "Terminal",
+            highlight = false,
+        )
+        if (shell.output != null) {
+            Column(Modifier.padding(start = 14.dp, top = 2.dp, bottom = 8.dp)) {
+                Text("Tu dois voir", style = MaterialTheme.typography.labelMedium, color = TextDim)
+                Text(shell.output, style = CodeStyle.copy(color = Success), modifier = Modifier.padding(top = 4.dp))
             }
         }
     }

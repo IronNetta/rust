@@ -22,6 +22,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.flexina.rustlearn.data.Chapter
+import com.flexina.rustlearn.data.Course
 import com.flexina.rustlearn.data.Lesson
 import com.flexina.rustlearn.ui.BlockView
 import com.flexina.rustlearn.ui.AppTopBar
@@ -64,16 +65,15 @@ fun LessonScreen(
                 Column(Modifier.padding(bottom = 10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     val position = chapter.lessons.indexOf(lesson) + 1
                     Text(
-                        "Leçon $position sur ${chapter.lessons.size}",
+                        "${if (Course.isProject(chapter)) "Étape" else "Leçon"} $position sur ${chapter.lessons.size}",
                         style = MaterialTheme.typography.labelLarge,
                         color = RustOrange,
                     )
                     Text(lesson.title, style = MaterialTheme.typography.headlineMedium)
                     Text(lesson.goal, style = MaterialTheme.typography.bodyLarge, color = TextDim)
-                        Text(
-                            "Comprehensive Rust · " + (lesson.pdfSection ?: chapter.title),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
+                    if (lesson.pdfSection != null) {
+                        Text("Comprehensive Rust · ${lesson.pdfSection}", style = MaterialTheme.typography.bodyMedium)
+                    }
                 }
             }
 

@@ -10,7 +10,27 @@ sealed interface Block {
     data class Tip(val title: String, val text: String) : Block
     data class Warn(val title: String, val text: String) : Block
     data class Terms(val rows: List<Pair<String, String>>) : Block
+
+    /** Modification d'un fichier du projet, à faire sur l'ordinateur. */
+    data class FileEdit(val path: String, val text: String, val action: FileAction) : Block
+
+    /** Commande à lancer dans le dossier du projet, avec les lignes de sortie qui comptent. */
+    data class Shell(
+        val command: String,
+        val output: String? = null,
+        val kind: ShellKind = ShellKind.Run,
+    ) : Block
 }
+
+sealed interface FileAction {
+    /** Crée le fichier ou remplace tout son contenu. */
+    data object Write : FileAction
+    data object Append : FileAction
+    data class Replace(val old: String) : FileAction
+}
+
+/** Server : reste actif jusqu'à Ctrl+C. Install : modifie la machine, jamais lancée par les tests. */
+enum class ShellKind { Run, Server, Install }
 
 data class Lesson(
     val id: String,
@@ -104,19 +124,29 @@ object Course {
 
     val chapters: List<Chapter> = parts.flatMap { it.chapters }
 
+    /** Projets guidés, présentés comme des chapitres mais débloqués après le cours. */
+    val projects: List<Chapter> = listOf(Project01Cli, Project02Api)
+
+    private val everything: List<Chapter> = chapters + projects
+
+    val allExercises: List<Exercise> = everything.flatMap { it.exercises }
+
+    fun isProject(chapter: Chapter): Boolean = chapter in projects
+
     val totalLessons: Int get() = chapters.sumOf { it.lessons.size }
     val totalExercises: Int get() = chapters.sumOf { it.exercises.size }
 
-    fun chapterById(id: String): Chapter? = chapters.firstOrNull { it.id == id }
+    fun chapterById(id: String): Chapter? = everything.firstOrNull { it.id == id }
 
     fun lesson(chapterId: String, lessonId: String): Pair<Chapter, Lesson>? =
         chapterById(chapterId)?.let { ch -> ch.lessons.firstOrNull { it.id == lessonId }?.let { ch to it } }
 
     fun exerciseById(id: String): Exercise? =
-        chapters.firstNotNullOfOrNull { ch -> ch.exercises.firstOrNull { it.id == id } }
+        allExercises.firstOrNull { it.id == id }
 
     fun chapterAfter(id: String): Chapter? =
-        chapters.getOrNull(chapters.indexOfFirst { it.id == id } + 1)
+        (if (projects.any { it.id == id }) projects else chapters)
+            .let { list -> list.getOrNull(list.indexOfFirst { it.id == id } + 1) }
 
     fun exercise(chapterId: String, exerciseId: String): Pair<Chapter, Exercise>? =
         chapterById(chapterId)?.let { ch -> ch.exercises.firstOrNull { it.id == exerciseId }?.let { ch to it } }

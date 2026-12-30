@@ -1,5 +1,7 @@
 package com.flexina.rustlearn.progress
 
+import com.flexina.rustlearn.data.Course
+import com.flexina.rustlearn.data.ProgressCalc
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -29,6 +31,14 @@ class ProgressStateTest {
         assertEquals(setOf("e"), retried.toReview)
 
         assertEquals(emptySet<String>(), retried.withAnswer("e", correct = true, firstTry = true).toReview)
+    }
+
+    @Test
+    fun projectStepsDoNotCountTowardsTheCourse() {
+        val project = Course.projects.first()
+        val state = project.lessons.fold(ProgressState()) { s, step -> s.withLessonRead(step.id) }
+        assertEquals(0, ProgressCalc.courseLessonsRead(state))
+        assertEquals(Course.totalLessons + Course.totalExercises, ProgressCalc.stepsBeforeProjects(state))
     }
 
     @Test

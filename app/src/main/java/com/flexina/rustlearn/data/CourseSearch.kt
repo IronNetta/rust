@@ -43,6 +43,8 @@ object CourseSearch {
         is Block.Numbered -> block.items.joinToString("\n")
         is Block.Tip -> block.title + "\n" + block.text
         is Block.Warn -> block.title + "\n" + block.text
+        is Block.FileEdit -> block.path + "\n" + block.text
+        is Block.Shell -> block.command
         is Block.Terms -> block.rows.joinToString("\n") { (term, definition) -> "$term $definition" }
     }
 }

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.SwapVert
@@ -23,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.flexina.rustlearn.data.Chapter
+import com.flexina.rustlearn.data.Course
 import com.flexina.rustlearn.data.Exercise
 import com.flexina.rustlearn.data.ProgressCalc
 import com.flexina.rustlearn.exercise.typeLabel
@@ -51,10 +53,11 @@ fun ChapterScreen(
     onOpenExercise: (String) -> Unit,
 ) {
     val state by progress.state.collectAsState()
+    val isProject = Course.isProject(chapter)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
-        topBar = { AppTopBar("Chapitre ${chapter.number}", onBack) },
+        topBar = { AppTopBar(if (isProject) chapter.number else "Chapitre ${chapter.number}", onBack) },
     ) { padding ->
         LazyColumn(
             modifier = Modifier
@@ -75,13 +78,13 @@ fun ChapterScreen(
             }
 
             item {
-                SectionTitle("Leçons", "${ProgressCalc.lessonsRead(chapter, state)}/${chapter.lessons.size}")
+                SectionTitle(if (isProject) "Étapes, sur ton ordinateur" else "Leçons", "${ProgressCalc.lessonsRead(chapter, state)}/${chapter.lessons.size}")
             }
             item {
                 RowGroup(chapter.lessons) { lesson ->
                     ListRow(
                         onClick = { onOpenLesson(lesson.id) },
-                        leading = { StepBadge(Icons.AutoMirrored.Filled.MenuBook, lesson.id in state.readLessons) },
+                        leading = { StepBadge(if (isProject) Icons.Default.Build else Icons.AutoMirrored.Filled.MenuBook, lesson.id in state.readLessons) },
                         title = lesson.title,
                         subtitle = lesson.goal,
                     )
@@ -89,7 +92,7 @@ fun ChapterScreen(
             }
 
             item {
-                SectionTitle("Exercices", "${ProgressCalc.exercisesSolved(chapter, state)}/${chapter.exercises.size}")
+                SectionTitle(if (isProject) "Exercices, sur le téléphone" else "Exercices", "${ProgressCalc.exercisesSolved(chapter, state)}/${chapter.exercises.size}")
             }
             item {
                 RowGroup(chapter.exercises) { exercise ->

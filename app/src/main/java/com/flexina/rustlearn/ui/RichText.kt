@@ -13,6 +13,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -117,6 +118,8 @@ fun CodeBlock(
     caption: String? = null,
     modifier: Modifier = Modifier,
     onTry: ((String) -> Unit)? = null,
+    onShare: (() -> Unit)? = null,
+    highlight: Boolean = true,
 ) {
     val clipboard = LocalClipboardManager.current
     val syntax = LocalPalette.current.syntax
@@ -148,6 +151,16 @@ fun CodeBlock(
                     Icon(Icons.Default.PlayArrow, contentDescription = "Essayer ce code", tint = RustOrange)
                 }
             }
+            if (onShare != null) {
+                IconButton(onClick = onShare) {
+                    Icon(
+                        Icons.Default.Share,
+                        contentDescription = "Partager $caption",
+                        tint = TextDim,
+                        modifier = Modifier.size(18.dp),
+                    )
+                }
+            }
             IconButton(onClick = { clipboard.setText(AnnotatedString(code)) }) {
                 Icon(
                     Icons.Default.ContentCopy,
@@ -158,7 +171,9 @@ fun CodeBlock(
             }
         }
         Text(
-            text = remember(code, syntax) { highlightRust(code, syntax) },
+            text = remember(code, syntax, highlight) {
+                if (highlight) highlightRust(code, syntax) else AnnotatedString(code)
+            },
             style = CodeStyle,
             softWrap = false,
             modifier = Modifier

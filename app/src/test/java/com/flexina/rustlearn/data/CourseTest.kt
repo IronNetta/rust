@@ -11,11 +11,11 @@ import java.util.concurrent.TimeUnit
 
 class CourseTest {
 
-    private val exercises = Course.chapters.flatMap { it.exercises }
+    private val exercises = Course.allExercises
 
     @Test
     fun idsAreUnique() {
-        val ids = Course.chapters.flatMap { c -> c.lessons.map { it.id } + c.exercises.map { it.id } }
+        val ids = (Course.chapters + Course.projects).flatMap { c -> c.lessons.map { it.id } + c.exercises.map { it.id } }
         assertEquals(ids.size, ids.toSet().size)
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.isImeVisible
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.Code
 import androidx.compose.material.icons.filled.Insights
 import androidx.compose.material3.Icon
@@ -44,12 +45,14 @@ import com.flexina.rustlearn.ui.screens.HomeScreen
 import com.flexina.rustlearn.ui.screens.LessonScreen
 import com.flexina.rustlearn.ui.screens.PlaygroundScreen
 import com.flexina.rustlearn.ui.screens.ProgressScreen
+import com.flexina.rustlearn.ui.screens.ProjectsScreen
 
 object Routes {
     const val HOME = "home"
     const val PLAYGROUND = "playground?code={code}"
     const val REVIEW = "review"
     const val PROGRESS = "progress"
+    const val PROJECTS = "projects"
     const val CHAPTER = "chapter/{chapterId}"
     const val LESSON = "lesson/{chapterId}/{lessonId}"
     const val EXERCISE = "exercise/{chapterId}/{exerciseId}"
@@ -63,6 +66,7 @@ object Routes {
 
 private enum class Tab(val pattern: String, val route: String, val label: String, val icon: ImageVector) {
     Course(Routes.HOME, Routes.HOME, "Cours", Icons.AutoMirrored.Filled.MenuBook),
+    Projects(Routes.PROJECTS, Routes.PROJECTS, "Projets", Icons.Default.Build),
     Playground(Routes.PLAYGROUND, Routes.playground(), "Playground", Icons.Default.Code),
     Progress(Routes.PROGRESS, Routes.PROGRESS, "Progression", Icons.Default.Insights),
 }
@@ -146,6 +150,14 @@ private fun AppNavHost(
             )
         }
 
+        composable(Routes.PROJECTS) {
+            ProjectsScreen(
+                progress = progress,
+                onOpenProject = { nav.navigate(Routes.chapter(it)) },
+                onOpenCourse = { nav.popBackStack(Routes.HOME, inclusive = false) },
+            )
+        }
+
         composable(Routes.PROGRESS) {
             ProgressScreen(progress = progress, onOpenChapter = { nav.navigate(Routes.chapter(it)) })
         }
@@ -208,10 +220,11 @@ private fun AppNavHost(
             val found = Course.lesson(chapterId, lessonId) ?: return@composable
             val (chapter, lesson) = found
             val nextLesson = chapter.lessons.getOrNull(chapter.lessons.indexOf(lesson) + 1)
+            val nextLabel = if (Course.isProject(chapter)) "C'est fait, étape suivante" else "Leçon suivante"
             LessonScreen(
                 chapter = chapter,
                 lesson = lesson,
-                finishLabel = if (nextLesson != null) "Leçon suivante" else "Passer aux exercices",
+                finishLabel = if (nextLesson != null) nextLabel else "Passer aux exercices",
                 onTryCode = { nav.navigate(Routes.playground(it)) },
                 onBack = { nav.popBackStack() },
                 onFinished = {
@@ -246,7 +259,7 @@ private fun AppNavHost(
                 exercises = chapter.exercises,
                 startIndex = startIndex,
                 progress = progress,
-                nextLabel = nextChapter?.let { "Chapitre suivant : ${it.title}" },
+                nextLabel = nextChapter?.let { if (Course.isProject(it)) it.title else "Chapitre suivant : ${it.title}" },
                 onNextSeries = {
                     if (nextChapter != null) {
                         nav.navigate(Routes.chapter(nextChapter.id)) { popUpTo(Routes.HOME) }

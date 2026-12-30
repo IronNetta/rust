@@ -19,8 +19,19 @@ object ProgressCalc {
     fun globalFraction(state: ProgressState): Float {
         val total = Course.totalLessons + Course.totalExercises
         if (total == 0) return 0f
-        return ((state.readLessons.size + state.solvedExercises.size).toFloat() / total).coerceAtMost(1f)
+        return courseStepsDone(state).toFloat() / total
     }
+
+    /** Les étapes des projets sont enregistrées avec le reste, mais ne comptent pas dans le cours. */
+    fun courseLessonsRead(state: ProgressState): Int = Course.chapters.sumOf { lessonsRead(it, state) }
+
+    fun courseExercisesSolved(state: ProgressState): Int = Course.chapters.sumOf { exercisesSolved(it, state) }
+
+    private fun courseStepsDone(state: ProgressState): Int = courseLessonsRead(state) + courseExercisesSolved(state)
+
+    /** Leçons et exercices restants avant de débloquer les projets. */
+    fun stepsBeforeProjects(state: ProgressState): Int =
+        Course.totalLessons + Course.totalExercises - courseStepsDone(state)
 
     data class NextUp(val chapter: Chapter, val label: String, val targetId: String, val isLesson: Boolean)
 
@@ -45,5 +56,5 @@ object ProgressCalc {
         chapter.exercises.firstOrNull { it.id !in state.solvedExercises } ?: chapter.exercises.firstOrNull()
 
     fun reviewList(state: ProgressState): List<Exercise> =
-        Course.chapters.flatMap { it.exercises }.filter { it.id in state.toReview }
+        Course.allExercises.filter { it.id in state.toReview }
 }
