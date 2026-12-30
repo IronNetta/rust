@@ -206,7 +206,11 @@ private fun ShellView(shell: Block.Shell, modifier: Modifier) {
     Column(modifier) {
         CodeBlock(
             code = shell.command,
-            caption = if (shell.kind == ShellKind.Server) "Terminal · reste actif, Ctrl+C pour arrêter" else "Terminal",
+            caption = when (shell.kind) {
+                ShellKind.Server -> "Terminal · reste actif, Ctrl+C pour arrêter"
+                ShellKind.Window -> "Terminal · ouvre une fenêtre"
+                ShellKind.Run, ShellKind.Install -> "Terminal"
+            },
             highlight = false,
         )
         if (shell.output != null) {

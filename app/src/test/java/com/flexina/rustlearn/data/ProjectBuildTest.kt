@@ -10,7 +10,8 @@ import java.util.concurrent.TimeUnit
 /**
  * Suit chaque projet comme un élève : mêmes fichiers, mêmes commandes, sorties comparées.
  * Télécharge et compile des dépendances, donc lancé seulement avec RUSTLEARN_PROJECTS=1
- * (il faut cargo, curl et le port 3000 libre).
+ * (il faut cargo, curl et le port 3000 libre). RUSTLEARN_PROJECTS=p3 ne vérifie que le projet p3 ;
+ * les précédents, dont il peut reprendre le code, sont alors seulement écrits sur le disque.
  */
 class ProjectBuildTest {
 
@@ -18,36 +19,52 @@ class ProjectBuildTest {
 
     @Test
     fun everyStepWorks() {
-        assumeTrue(System.getenv("RUSTLEARN_PROJECTS") == "1")
+        val wanted = System.getenv("RUSTLEARN_PROJECTS")
+        assumeTrue(wanted != null)
         assertTrue("le port 3000 doit être libre", !portOpen())
-        Course.projects.forEach { project ->
-            val root = File.createTempFile("projet", "").apply { delete(); mkdirs() }
-            try {
-                follow(project, root)
-            } finally {
-                stopServer()
-                root.deleteRecursively()
+        // Un seul dossier : certains projets prolongent ou utilisent les précédents.
+        val root = File.createTempFile("projets", "").apply { delete(); mkdirs() }
+        try {
+            for (project in Course.projects) {
+                val verified = wanted == "1" || wanted == project.id
+                follow(project, root, verified)
+                keepOnlyExecutables(root)
+                if (wanted == project.id) break
             }
+        } finally {
+            stopServer()
+            root.deleteRecursively()
         }
     }
 
-    private fun follow(project: Chapter, root: File) {
+    private fun follow(project: Chapter, root: File, verified: Boolean) {
         var dir = root
         project.lessons.forEach { step ->
             step.blocks.forEach { block ->
                 val where = "${step.id} (${step.title})"
-                when (block) {
-                    is Block.FileEdit -> edit(where, File(dir, block.path), block)
-                    is Block.Shell -> when (block.kind) {
-                        ShellKind.Run -> dir = run(where, dir, block)
-                        ShellKind.Server -> startServer(where, dir, block.command)
-                        ShellKind.Install -> Unit
-                    }
-                    else -> Unit
+                when {
+                    block is Block.FileEdit -> edit(where, File(dir, block.path), block)
+                    block !is Block.Shell || block.kind == ShellKind.Install -> Unit
+                    // Le programme est compilé, mais aucune fenêtre ne s'ouvre pendant les tests.
+                    block.kind == ShellKind.Window -> if (verified) run(where, dir, Block.Shell("cargo build"))
+                    block.kind == ShellKind.Server -> if (verified) startServer(where, dir, block.command)
+                    verified || setsUp(block.command) -> dir = run(where, dir, block)
                 }
             }
             stopServer()
-            println("ok ${step.id} ${step.title}")
+            if (verified) println("ok ${step.id} ${step.title}")
+        }
+    }
+
+    /** Commandes sans lesquelles le code écrit ne correspondrait pas à celui de l'élève. */
+    private fun setsUp(command: String) =
+        command.lines().all { line -> listOf("cargo new", "cargo add", "cargo build --release", "cd ").any(line::startsWith) }
+
+    /** Les compilations d'un projet terminé pèsent des centaines de Mo ; son programme peut resservir. */
+    private fun keepOnlyExecutables(root: File) {
+        root.listFiles().orEmpty().map { File(it, "target") }.forEach { target ->
+            File(target, "debug").deleteRecursively()
+            File(target, "release").listFiles().orEmpty().filter { it.isDirectory }.forEach { it.deleteRecursively() }
         }
     }
 
@@ -89,7 +106,8 @@ class ProjectBuildTest {
         stopServer()
         val log = File(dir, "serveur.log")
         // exec, puis cargo qui se remplace par le programme : tuer ce processus arrête bien le serveur.
-        val process = ProcessBuilder("sh", "-c", "exec env $command")
+        val setup = command.lines().dropLast(1).joinToString("") { "$it\n" }
+        val process = ProcessBuilder("sh", "-c", setup + "exec env " + command.lines().last())
             .directory(dir).lean().redirectErrorStream(true).redirectOutput(log).start()
         server = process
         val deadline = System.nanoTime() + TimeUnit.MINUTES.toNanos(5)

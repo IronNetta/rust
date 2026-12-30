@@ -29,8 +29,9 @@ sealed interface FileAction {
     data class Replace(val old: String) : FileAction
 }
 
-/** Server : reste actif jusqu'à Ctrl+C. Install : modifie la machine, jamais lancée par les tests. */
-enum class ShellKind { Run, Server, Install }
+/** Server : reste actif jusqu'à Ctrl+C. Window : ouvre une fenêtre.
+ * Install : modifie la machine, jamais lancée par les tests. */
+enum class ShellKind { Run, Server, Window, Install }
 
 data class Lesson(
     val id: String,
@@ -125,7 +126,7 @@ object Course {
     val chapters: List<Chapter> = parts.flatMap { it.chapters }
 
     /** Projets guidés, présentés comme des chapitres mais débloqués après le cours. */
-    val projects: List<Chapter> = listOf(Project01Cli, Project02Api)
+    val projects: List<Chapter> = listOf(Project01Cli, Project02Api, Project03Web, Project04Desktop)
 
     private val everything: List<Chapter> = chapters + projects
 

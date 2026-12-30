@@ -5,7 +5,7 @@ d'après *Comprehensive Rust* (`Comprehensive-Rust-francais.pdf`).
 
 - Leçons avec coloration syntaxique, recherche et exemples à essayer directement
 - QCM, trous à remplir, lignes à remettre en ordre, prédiction de sortie, écriture de code
-- Projets guidés à réaliser sur ordinateur (outil en ligne de commande, API REST), débloqués une fois le cours terminé
+- Projets guidés à réaliser sur ordinateur (outil en ligne de commande, API REST, site web, application PC), débloqués une fois le cours terminé
 - Révision des exercices ratés, jours d'affilée, progression enregistrée sur l'appareil
 - Playground : le code est compilé par <https://play.rust-lang.org> (connexion requise)
 
